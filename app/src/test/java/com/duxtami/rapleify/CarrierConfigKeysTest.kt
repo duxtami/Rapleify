@@ -1,0 +1,95 @@
+package com.duxtami.rapleify
+
+import com.duxtami.rapleify.carrier.CarrierConfigKeys
+import com.duxtami.rapleify.data.model.NetworkMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CarrierConfigKeysTest {
+
+    @Test
+    fun originalWithNoExtrasProducesRestoreSpec() {
+        val spec = CarrierConfigKeys.buildSpec(NetworkMode.ORIGINAL)
+        assertTrue(spec.isRestore)
+        assertFalse(spec.hasAnyOverride())
+    }
+
+    @Test
+    fun hideAllTextFallsBackSafelyToRestoreSpec() {
+        val spec = CarrierConfigKeys.buildSpec(NetworkMode.HIDE_ALL_TEXT)
+        assertTrue(spec.isRestore)
+        assertTrue(spec.allKeys().isEmpty())
+    }
+
+    @Test
+    fun hidePlusWritesVerifiedNrAdvancedKeysWithoutTouchingSignalBars() {
+        val spec = CarrierConfigKeys.buildSpec(NetworkMode.HIDE_PLUS)
+        assertFalse(spec.isRestore)
+        val iconCfg = spec.strings[CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION]!!
+        assertFalse(iconCfg.contains("5G_Plus"))
+        assertTrue(iconCfg.contains("connected_mmwave:5G"))
+        assertTrue(iconCfg.contains("connected:5G"))
+        assertEquals(
+            CarrierConfigKeys.VALUE_UNREACHABLE_NR_ADV_BW_KHZ,
+            spec.ints[CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ]
+        )
+        assertEquals(0, spec.ints[CarrierConfigKeys.KEY_NR_ADVANCED_CAPABLE_PCO_ID])
+        assertEquals(0, spec.intArrays[CarrierConfigKeys.KEY_ADDITIONAL_NR_ADVANCED_BANDS]?.size)
+        assertEquals(false, spec.booleans[CarrierConfigKeys.KEY_INCLUDE_LTE_FOR_NR_ADV_BW])
+        assertEquals(false, spec.booleans[CarrierConfigKeys.KEY_RATCHET_NR_ADV_BW_IDLE])
+        assertEquals(false, spec.booleans[CarrierConfigKeys.KEY_ENABLE_NR_ADV_FOR_ROAMING])
+        assertEquals("", spec.strings[CarrierConfigKeys.KEY_5G_ICON_DISPLAY_GRACE_PERIOD])
+        assertEquals("", spec.strings[CarrierConfigKeys.KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD])
+        assertEquals(0, spec.ints[CarrierConfigKeys.KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC])
+        assertTrue(spec.allKeys().none { it in CarrierConfigKeys.FORBIDDEN_SIGNAL_BAR_KEYS })
+    }
+
+    @Test
+    fun strictNrModeUsesNoneForIdleAndAnchorStates() {
+        val spec = CarrierConfigKeys.buildSpec(NetworkMode.STRICT_NR)
+        val iconCfg = spec.strings[CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION]!!
+        assertTrue(iconCfg.contains("not_restricted_rrc_idle:None"))
+        assertTrue(iconCfg.contains("not_restricted_rrc_con:None"))
+        assertFalse(iconCfg.contains("5G_Plus"))
+    }
+
+    @Test
+    fun independentLtePlusAndDataOffTogglesWorkWithOriginalMode() {
+        val spec = CarrierConfigKeys.buildSpec(
+            mode = NetworkMode.ORIGINAL,
+            hideLtePlus = true,
+            hideDataRatWhenOff = true
+        )
+        assertFalse(spec.isRestore)
+        assertEquals(true, spec.booleans[CarrierConfigKeys.KEY_HIDE_LTE_PLUS_DATA_ICON])
+        assertEquals(false, spec.booleans[CarrierConfigKeys.KEY_ALWAYS_SHOW_DATA_RAT_ICON])
+        assertFalse(spec.strings.containsKey(CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION))
+    }
+
+    @Test
+    fun verifySuppressionReadBackDetectsActiveAndUnsuppressedStates() {
+        val good = mapOf(
+            CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION to CarrierConfigKeys.VALUE_5G_ICON_CONFIG_HIDE_PLUS,
+            CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ to CarrierConfigKeys.VALUE_UNREACHABLE_NR_ADV_BW_KHZ.toString()
+        )
+        val bad = mapOf(
+            CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION to "connected_mmwave:5G_Plus,connected:5G",
+            CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ to "20000"
+        )
+        assertTrue(CarrierConfigKeys.verifySuppressionReadBack(good))
+        assertFalse(CarrierConfigKeys.verifySuppressionReadBack(bad))
+        assertFalse(CarrierConfigKeys.verifySuppressionReadBack(emptyMap()))
+    }
+
+    @Test
+    fun diagnosticKeyFilterIncludesVendorKeysAndExcludesSignalBarsAndPii() {
+        assertTrue(CarrierConfigKeys.isSafeDiagnosticKey("mtk_5g_plus_icon_bool"))
+        assertTrue(CarrierConfigKeys.isSafeDiagnosticKey("nt_show_5g_plus_bool"))
+        assertTrue(CarrierConfigKeys.isSafeDiagnosticKey(CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ))
+        assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("5g_nr_ssrsrp_thresholds_int_array"))
+        assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("mtk_imsi_prefix_string"))
+        assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("lte_rsrp_thresholds_int_array"))
+    }
+}

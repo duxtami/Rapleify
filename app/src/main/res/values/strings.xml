@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Rapleify</string>
+    <string name="developer_name">Duxtami</string>
+    <string name="shizuku_setup_adb_command">adb shell sh /storage/emulated/0/Android/data/moe.shizuku.privileged.api/start.sh</string>
+</resources>

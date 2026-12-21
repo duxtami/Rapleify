@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle circular precision halo framing the signal emblem -->
+    <path
+        android:pathData="M54,27 A27,27 0 1,1 53.99,27 Z"
+        android:strokeColor="#2A6CE8D5"
+        android:strokeWidth="1.2"
+        android:fillColor="#00000000" />
+
+    <!-- Rising signal bars: always crisp, untouched, and dominant -->
+    <!-- Bar 1 (leftmost) -->
+    <path android:pathData="M43,60 C43,57.2 45.2,55 48,55 C50.8,55 53,57.2 53,60 L53,70 C53,72.8 50.8,75 48,75 C45.2,75 43,72.8 43,70 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="48"
+                android:startY="55"
+                android:endX="48"
+                android:endY="75">
+                <item android:offset="0.0" android:color="#A6E9FF" />
+                <item android:offset="1.0" android:color="#4FA8FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bar 2 (center) -->
+    <path android:pathData="M56.5,48.5 C56.5,45.7 58.7,43.5 61.5,43.5 C64.3,43.5 66.5,45.7 66.5,48.5 L66.5,70 C66.5,72.8 64.3,75 61.5,75 C58.7,75 56.5,72.8 56.5,70 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="61.5"
+                android:startY="43.5"
+                android:endX="61.5"
+                android:endY="75">
+                <item android:offset="0.0" android:color="#8DF7E3" />
+                <item android:offset="1.0" android:color="#39C8B9" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bar 3 (rightmost tall) -->
+    <path android:pathData="M70,38 C70,35.2 72.2,33 75,33 C77.8,33 80,35.2 80,38 L80,70 C80,72.8 77.8,75 75,75 C72.2,75 70,72.8 70,70 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="75"
+                android:startY="33"
+                android:endX="75"
+                android:endY="75">
+                <item android:offset="0.0" android:color="#F4FFFC" />
+                <item android:offset="0.5" android:color="#82F2DE" />
+                <item android:offset="1.0" android:color="#2DD4BF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Detached "+" badge ring representing granular control over the "+" suffix -->
+    <path
+        android:pathData="M37,33 A9.5,9.5 0 1,1 36.99,33 Z"
+        android:fillColor="#162833"
+        android:strokeColor="#5EEAD4"
+        android:strokeWidth="1.6" />
+    <!-- Precision horizontal minus/cut stroke (plus cleanly suppressed) -->
+    <path
+        android:pathData="M32.4,42.5 L41.6,42.5"
+        android:strokeColor="#F4FFFC"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+    <!-- Faded vertical stroke hinting at the toggled "+" symbol -->
+    <path
+        android:pathData="M37,37.9 L37,47.1"
+        android:strokeColor="#5EEAD4"
+        android:strokeAlpha="0.38"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+</vector>

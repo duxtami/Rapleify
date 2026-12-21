@@ -317,7 +317,7 @@ object ShizukuShellBridge {
         return if (res.exitCode == 0) res.stdout.trim() else ""
     }
 
-    fun collectDiagnosticsRaw(subId: Int): String {
+    fun collectDiagnosticsRaw(subId: Int, allSubIds: List<Int> = emptyList()): String {
         val uid = probeShellUid()
         val sb = StringBuilder()
         sb.appendLine("UID=${uid ?: "?"}")
@@ -339,18 +339,29 @@ object ShizukuShellBridge {
             if (v.isNotEmpty()) sb.appendLine("PROP:$prop=$v")
         }
 
+        val iconBlacklist = exec(arrayOf("settings", "get", "secure", "icon_blacklist"), timeoutSeconds = 5L)
+        if (iconBlacklist.exitCode == 0) {
+            sb.appendLine("ICON_BLACKLIST=${iconBlacklist.stdout.trim()}")
+        }
+
         val hasCcSvc = runCatching { SystemServiceHelper.getSystemService("carrier_config") != null }
             .getOrDefault(false)
         sb.appendLine("CARRIER_CONFIG_SERVICE=$hasCcSvc")
 
-        if (hasCcSvc && subId >= 0) {
-            val cfg = readConfigMap(subId)
-            cfg.forEach { (k, v) -> sb.appendLine("CFG:$k=$v") }
+        val targets = allSubIds.filter { it >= 0 }.distinct()
+            .ifEmpty { if (subId >= 0) listOf(subId) else emptyList() }
 
-            val extraCfg = readMatchingConfigKeys(subId)
-            if (extraCfg.isNotEmpty()) {
-                sb.appendLine("MATCHED_VENDOR_AND_NR_KEYS (${extraCfg.size}):")
-                extraCfg.forEach { (k, v) -> sb.appendLine("ALLCFG:$k=$v") }
+        if (hasCcSvc && targets.isNotEmpty()) {
+            for (targetSub in targets) {
+                if (targets.size > 1) sb.appendLine("--- SUB $targetSub ---")
+                val cfg = readConfigMap(targetSub)
+                cfg.forEach { (k, v) -> sb.appendLine("CFG:$k=$v") }
+
+                val extraCfg = readMatchingConfigKeys(targetSub)
+                if (extraCfg.isNotEmpty()) {
+                    sb.appendLine("MATCHED_VENDOR_AND_NR_KEYS (${extraCfg.size}):")
+                    extraCfg.forEach { (k, v) -> sb.appendLine("ALLCFG:$k=$v") }
+                }
             }
         }
 
@@ -366,6 +377,7 @@ object ShizukuShellBridge {
                         line.contains("mIsUsingCarrierAggregation", ignoreCase = true) ||
                         line.contains("mNrFrequencyRange", ignoreCase = true) ||
                         line.contains("mRilDataRadioTechnology", ignoreCase = true) ||
+                        line.contains("nrState=", ignoreCase = true) ||
                         line.startsWith("Phone Id=", ignoreCase = true)
                 }
                 .filter { line ->
@@ -373,7 +385,7 @@ object ShizukuShellBridge {
                     !l.contains("imsi") && !l.contains("imei") && !l.contains("iccid") &&
                         !l.contains("cellidentity") && !l.contains("location") && !l.contains("number")
                 }
-                .take(40)
+                .take(60)
                 .toList()
             if (interesting.isNotEmpty()) {
                 sb.appendLine("TELEPHONY_REGISTRY:")
@@ -393,8 +405,11 @@ object ShizukuShellBridge {
                         l.contains("5g_icon") ||
                         l.contains("nr_advanced") ||
                         l.contains("hide_lte_plus") ||
+                        l.contains("lte_plus") ||
                         l.contains("always_show_data_rat") ||
                         l.contains("5g_plus") ||
+                        l.contains("show_5g") ||
+                        l.contains("slice") ||
                         l.contains("mtk_") ||
                         l.contains("nt_") ||
                         l.contains("nothing")
@@ -403,7 +418,7 @@ object ShizukuShellBridge {
                     val l = line.lowercase()
                     !l.contains("imsi") && !l.contains("imei") && !l.contains("iccid") && !l.contains("spn")
                 }
-                .take(60)
+                .take(100)
                 .toList()
             if (ccLines.isNotEmpty()) {
                 sb.appendLine("CARRIER_CONFIG_DUMP:")
@@ -414,15 +429,15 @@ object ShizukuShellBridge {
         val overlayRes = exec(arrayOf("cmd", "overlay", "list", "com.android.systemui"), timeoutSeconds = 6L)
         overlayRes.stdout.lineSequence()
             .filter { it.isNotBlank() }
-            .take(20)
+            .take(25)
             .forEach { sb.appendLine("OVERLAY:${it.trim()}") }
 
         val lastLog = readBrokerLog()
         if (lastLog.isNotBlank()) {
             sb.appendLine("LAST_BROKER_LOG:")
-            sb.appendLine(lastLog.take(2400))
+            sb.appendLine(lastLog.take(6000))
         }
-        val report = sb.toString()
+        val report = sb.toString().take(60_000)
         runCatching {
             val encoded = android.util.Base64.encodeToString(
                 report.toByteArray(Charsets.UTF_8),
@@ -456,7 +471,7 @@ object ShizukuShellBridge {
             bundle.keySet()
                 .filter { it !in CarrierConfigKeys.INSPECTED_KEYS && CarrierConfigKeys.isSafeDiagnosticKey(it) }
                 .sorted()
-                .take(80)
+                .take(150)
                 .forEach { key ->
                     val formatted = when (val value = bundle.get(key)) {
                         null -> "<null>"

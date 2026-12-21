@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -57,6 +59,7 @@ import com.duxtami.rapleify.ui.components.ExpressiveCard
 import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.StatusPill
 import com.duxtami.rapleify.ui.components.groupItemShape
+import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
@@ -367,9 +370,25 @@ fun ShizukuScreen(
                 }
 
                 state.diagnostics?.let { report ->
+                    val sharePayload = report.rawDetails.trim().ifBlank {
+                        buildString {
+                            report.currentConfigReadback.forEach { (k, v) ->
+                                appendLine("$k = $v")
+                            }
+                        }.trim().ifBlank { "(No CarrierConfig keys returned for subId ${state.activeSubId})" }
+                    }
+                    val openShareSheet = {
+                        shareLogText(
+                            context = context,
+                            subject = "Rapleify Diagnostics (${report.deviceSummary})",
+                            body = sharePayload
+                        )
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(onClick = openShareSheet),
                         shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLowest
                     ) {
@@ -389,9 +408,19 @@ fun ShizukuScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
+                                    onClick = openShareSheet,
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Share,
+                                        contentDescription = "Share diagnostics log",
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                IconButton(
                                     onClick = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                        cm.setPrimaryClip(ClipData.newPlainText("Rapleify Diagnostics", report.rawDetails))
+                                        cm.setPrimaryClip(ClipData.newPlainText("Rapleify Diagnostics", sharePayload))
                                         onNotify("Full diagnostics copied.")
                                     },
                                     modifier = Modifier.size(32.dp)
@@ -404,7 +433,7 @@ fun ShizukuScreen(
                                 }
                             }
                             Text(
-                                text = "carrier_config service: ${if (report.carrierConfigServicePresent) "available" else "missing"} · Overlays listed: ${report.systemUiOverlays.size}",
+                                text = "carrier_config service: ${if (report.carrierConfigServicePresent) "available" else "missing"} · Overlays: ${report.systemUiOverlays.size} · Tap log to share",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -416,13 +445,7 @@ fun ShizukuScreen(
                                     .verticalScroll(rememberScrollState())
                             ) {
                                 Text(
-                                    text = report.rawDetails.trim().ifBlank {
-                                        buildString {
-                                            report.currentConfigReadback.forEach { (k, v) ->
-                                                appendLine("$k = $v")
-                                            }
-                                        }.trim().ifBlank { "(No CarrierConfig keys returned for subId ${state.activeSubId})" }
-                                    },
+                                    text = sharePayload,
                                     style = MaterialTheme.typography.bodySmall.copy(
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 10.sp,

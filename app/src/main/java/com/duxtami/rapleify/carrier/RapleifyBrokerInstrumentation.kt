@@ -115,7 +115,7 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                     val snapshots = subIds.map { it to readBackConfig(ccm, it) }
                     val encoded = encodeMultiSnapshot(snapshots)
                     val suppressed = CarrierConfigKeys.verifySuppressionReadBack(snapshots.first().second)
-                    val extra = scanExtraVendorKeys(ccm, subIds.first())
+                    val extra = scanExtraVendorKeysMulti(ccm, subIds)
                     val liveSummary = readLiveTelephonySummary(ctx, subIds)
                     result.putString(RES_EXTRA_KEYS, extra)
                     result.putString(RES_LIVE_TELEPHONY, liveSummary)
@@ -128,7 +128,9 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                         readBack = encoded,
                         suppressed = suppressed,
                         result = result,
-                        ctx = ctx
+                        ctx = ctx,
+                        extraKeys = extra,
+                        liveTelephony = liveSummary
                     )
                 }
 
@@ -136,11 +138,13 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                     for (subId in subIds) {
                         invokeOverrideConfig(ccm, subId, null)
                     }
-                    Thread.sleep(500L)
+                    Thread.sleep(750L)
                     val snapshots = subIds.map { it to readBackConfig(ccm, it) }
                     val encoded = encodeMultiSnapshot(snapshots)
-                    result.putString(RES_EXTRA_KEYS, scanExtraVendorKeys(ccm, subIds.first()))
-                    result.putString(RES_LIVE_TELEPHONY, readLiveTelephonySummary(ctx, subIds))
+                    val extra = scanExtraVendorKeysMulti(ccm, subIds)
+                    val liveSummary = readLiveTelephonySummary(ctx, subIds)
+                    result.putString(RES_EXTRA_KEYS, extra)
+                    result.putString(RES_LIVE_TELEPHONY, liveSummary)
                     finishWithResult(
                         ok = true,
                         subId = subIds.first(),
@@ -150,7 +154,9 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                         readBack = encoded,
                         suppressed = false,
                         result = result,
-                        ctx = ctx
+                        ctx = ctx,
+                        extraKeys = extra,
+                        liveTelephony = liveSummary
                     )
                 }
 
@@ -168,12 +174,12 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                         for (subId in subIds) {
                             invokeOverrideConfig(ccm, subId, null)
                         }
-                        Thread.sleep(120L)
+                        Thread.sleep(150L)
                     }
                     for (subId in subIds) {
                         invokeOverrideConfig(ccm, subId, bundle)
                     }
-                    Thread.sleep(500L)
+                    Thread.sleep(750L)
 
                     val snapshots = subIds.map { it to readBackConfig(ccm, it) }
                     val allVerified = if (spec.isRestore) {
@@ -182,14 +188,16 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                         snapshots.all { (_, snap) -> CarrierConfigKeys.verifySuppressionReadBack(snap) }
                     }
                     val combinedReadBack = encodeMultiSnapshot(snapshots)
-                    result.putString(RES_EXTRA_KEYS, scanExtraVendorKeys(ccm, subIds.first()))
-                    result.putString(RES_LIVE_TELEPHONY, readLiveTelephonySummary(ctx, subIds))
+                    val extra = scanExtraVendorKeysMulti(ccm, subIds)
+                    val liveSummary = readLiveTelephonySummary(ctx, subIds)
+                    result.putString(RES_EXTRA_KEYS, extra)
+                    result.putString(RES_LIVE_TELEPHONY, liveSummary)
 
                     val message = when {
                         spec.isRestore -> "Restored default carrier configuration for $subLabel."
                         mode == NetworkMode.HIDE_PLUS || mode == NetworkMode.STRICT_NR -> {
                             if (allVerified) {
-                                "Applied ${mode.title} to $subLabel (CarrierConfig keys verified). If 5G+/5G++ stays on the status bar, toggle Airplane mode briefly or run Read-only diagnostics in Shizuku."
+                                "Applied ${mode.title} to $subLabel (CarrierConfig keys verified). If 5G+/5G++ stays on the status bar, tap this log to share diagnostics or run Read-only diagnostics in Shizuku."
                             } else {
                                 "Override sent to $subLabel, but Telephony read-back did not confirm all NR Advanced keys on this ROM."
                             }
@@ -205,7 +213,9 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                         readBack = combinedReadBack,
                         suppressed = allVerified,
                         result = result,
-                        ctx = ctx
+                        ctx = ctx,
+                        extraKeys = extra,
+                        liveTelephony = liveSummary
                     )
                 }
             }
@@ -326,13 +336,20 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
             }
         }
 
+    private fun scanExtraVendorKeysMulti(ccm: CarrierConfigManager, subIds: List<Int>): String {
+        return subIds.joinToString(";;") { subId ->
+            val keys = scanExtraVendorKeys(ccm, subId)
+            if (subIds.size == 1) keys else "[sub $subId];;$keys"
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun scanExtraVendorKeys(ccm: CarrierConfigManager, subId: Int): String {
         val bundle = runCatching { ccm.getConfigForSubId(subId) }.getOrNull() ?: return ""
         val extras = bundle.keySet()
             .filter { it !in CarrierConfigKeys.INSPECTED_KEYS && CarrierConfigKeys.isSafeDiagnosticKey(it) }
             .sorted()
-            .take(60)
+            .take(150)
         return extras.joinToString(";;") { key ->
             val formatted = when (val value = bundle.get(key)) {
                 null -> "<null>"
@@ -355,7 +372,26 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                 val dataEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     runCatching { tm.isDataEnabled }.getOrNull()
                 } else null
-                "sub=$subId,dataNetType=$netType,roaming=$roaming,dataEnabled=$dataEnabled"
+                val ssSummary = runCatching {
+                    val ss = tm.serviceState?.toString().orEmpty()
+                    val nrState = Regex("nrState=([A-Z_0-9]+)").find(ss)?.groupValues?.get(1)
+                    val nrFreq = Regex("nrFrequencyRange=([A-Z_0-9]+)").find(ss)?.groupValues?.get(1)
+                    val ca = Regex("mIsUsingCarrierAggregation=(true|false)").find(ss)?.groupValues?.get(1)
+                    val rilRat = Regex("mRilDataRadioTechnology=([^,}\\s]+)").find(ss)?.groupValues?.get(1)
+                    val drs = Regex("mDataRegState=([^,}\\s]+)").find(ss)?.groupValues?.get(1)
+                    buildList {
+                        nrState?.let { add("nrState=$it") }
+                        nrFreq?.let { add("nrFreq=$it") }
+                        ca?.let { add("isCA=$it") }
+                        rilRat?.let { add("rilRat=$it") }
+                        drs?.let { add("dataReg=$it") }
+                    }.joinToString(",")
+                }.getOrDefault("")
+                if (ssSummary.isNotBlank()) {
+                    "sub=$subId,dataNetType=$netType,roaming=$roaming,dataEnabled=$dataEnabled,$ssSummary"
+                } else {
+                    "sub=$subId,dataNetType=$netType,roaming=$roaming,dataEnabled=$dataEnabled"
+                }
             }.getOrDefault("sub=$subId,error=unavailable")
         }
     }
@@ -369,7 +405,9 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
         readBack: String,
         suppressed: Boolean,
         result: Bundle,
-        ctx: Context?
+        ctx: Context?,
+        extraKeys: String = "",
+        liveTelephony: String = ""
     ) {
         val cleanMsg = message.replace('\n', ' ').replace('\r', ' ')
         result.putString(RES_OK, ok.toString())
@@ -392,6 +430,8 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                     .putString(RES_ACTION, action)
                     .putString(RES_MESSAGE, cleanMsg)
                     .putString(RES_READBACK, readBack)
+                    .putString(RES_EXTRA_KEYS, extraKeys)
+                    .putString(RES_LIVE_TELEPHONY, liveTelephony)
                     .putBoolean(RES_SUPPRESSED, suppressed)
                     .putLong(KEY_TS, System.currentTimeMillis())
                     .commit()

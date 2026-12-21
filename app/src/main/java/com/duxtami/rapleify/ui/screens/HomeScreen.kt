@@ -2,6 +2,7 @@ package com.duxtami.rapleify.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -43,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -56,6 +59,7 @@ import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.StatusBarPreviewCard
 import com.duxtami.rapleify.ui.components.StatusPill
 import com.duxtami.rapleify.ui.components.groupItemShape
+import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
@@ -70,6 +74,7 @@ fun HomeScreen(
     onNavigateToCustomize: () -> Unit,
     onNavigateToShizuku: () -> Unit
 ) {
+    val context = LocalContext.current
     val semantics = LocalSemanticColors.current
     val haptics = LocalHapticFeedback.current
     val supportedModes = listOf(NetworkMode.ORIGINAL, NetworkMode.HIDE_PLUS, NetworkMode.STRICT_NR)
@@ -394,7 +399,27 @@ fun HomeScreen(
                     ok -> semantics.successContainer
                     else -> semantics.dangerContainer
                 }
+                val fullLog = buildString {
+                    appendLine("Rapleify Apply Log")
+                    appendLine("Mode: ${res.appliedMode.key} | Method: ${res.methodUsed.name} | OK: ${res.success} | Verified: ${res.verifiedSuppression}")
+                    appendLine("Message: ${res.message}")
+                    res.readBackSummary?.takeIf { it.isNotBlank() }?.let {
+                        appendLine()
+                        append(it)
+                    }
+                }
+                val canShare = !res.isPending
+                val openShareSheet = {
+                    if (canShare) {
+                        shareLogText(
+                            context = context,
+                            subject = "Rapleify Apply Log",
+                            body = fullLog
+                        )
+                    }
+                }
                 ExpressiveCard(
+                    modifier = if (canShare) Modifier.clickable(onClick = openShareSheet) else Modifier,
                     containerColor = bg,
                     shape = RoundedCornerShape(22.dp)
                 ) {
@@ -404,16 +429,31 @@ fun HomeScreen(
                     ) {
                         Icon(imageVector = icon, contentDescription = null, tint = tint)
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = when {
-                                    res.isPending -> "Applying via UiAutomation Broker…"
-                                    res.methodUsed == OverridePath.BROKER_UIAUTOMATION -> "Applied via UiAutomation Broker"
-                                    res.methodUsed == OverridePath.DIRECT_SHELL_BINDER -> "Applied via Direct Shell Binder"
-                                    else -> "Action blocked"
-                                },
-                                style = MaterialTheme.typography.labelLarge,
-                                color = tint
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = when {
+                                        res.isPending -> "Applying via UiAutomation Broker…"
+                                        res.methodUsed == OverridePath.BROKER_UIAUTOMATION -> "Applied via UiAutomation Broker"
+                                        res.methodUsed == OverridePath.DIRECT_SHELL_BINDER -> "Applied via Direct Shell Binder"
+                                        else -> "Action blocked"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = tint,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (canShare) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Share,
+                                        contentDescription = "Share log",
+                                        tint = tint,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = res.message,
@@ -424,9 +464,9 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = if (verified) {
-                                        "Read-back verified: NR Advanced suppression keys active."
+                                        "Read-back verified: NR Advanced suppression keys active. Tap to share log."
                                     } else {
-                                        "Warning: Read-back did not confirm all suppression keys on this firmware."
+                                        "Warning: Read-back did not confirm all suppression keys. Tap to share log."
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (verified) semantics.success else semantics.warning

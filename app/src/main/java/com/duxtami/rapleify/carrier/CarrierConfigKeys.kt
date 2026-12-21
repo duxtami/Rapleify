@@ -48,6 +48,7 @@ object CarrierConfigKeys {
     const val KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD = "5g_icon_display_secondary_grace_period_string"
     const val KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC = "nr_advanced_bands_secondary_timer_seconds_int"
     const val KEY_HIDE_LTE_PLUS_DATA_ICON = "hide_lte_plus_data_icon_bool"
+    const val KEY_LTE_PLUS_THRESHOLD_BW_KHZ = "lte_plus_threshold_bandwidth_khz_int"
     const val KEY_ALWAYS_SHOW_DATA_RAT_ICON = "always_show_data_rat_icon_bool"
 
     /**
@@ -55,14 +56,14 @@ object CarrierConfigKeys {
      * keeping regular "5G" visible.
      */
     const val VALUE_5G_ICON_CONFIG_HIDE_PLUS =
-        "connected_mmwave:5G,connected:5G,connected_rrc_idle:5G,not_restricted_rrc_idle:5G,not_restricted_rrc_con:5G"
+        "connected_mmwave:5G,connected:5G,connected_rrc_idle:5G,not_restricted_rrc_idle:5G,not_restricted_rrc_con:5G,restricted:None,legacy:None"
 
     /**
      * Displays "5G" only when actually connected to an NR cell, hiding both "5G+" and passive
      * LTE-anchor "5G" icons.
      */
     const val VALUE_5G_ICON_CONFIG_STRICT_NR =
-        "connected_mmwave:5G,connected:5G,connected_rrc_idle:5G,not_restricted_rrc_idle:None,not_restricted_rrc_con:None"
+        "connected_mmwave:5G,connected:5G,connected_rrc_idle:5G,not_restricted_rrc_idle:None,not_restricted_rrc_con:None,restricted:None,legacy:None"
 
     /** 2 GHz in kHz — intentionally unreachable on commercial sub-6/mmWave deployments. */
     const val VALUE_UNREACHABLE_NR_ADV_BW_KHZ = 2_000_000_000
@@ -80,19 +81,38 @@ object CarrierConfigKeys {
         KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD,
         KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC,
         KEY_HIDE_LTE_PLUS_DATA_ICON,
+        KEY_LTE_PLUS_THRESHOLD_BW_KHZ,
         KEY_ALWAYS_SHOW_DATA_RAT_ICON
+    )
+
+    private val NOISY_DIAGNOSTIC_PREFIXES: List<String> = listOf(
+        "ims.",
+        "imsemergency.",
+        "imsserviceentitlement.",
+        "imssms.",
+        "imsss.",
+        "imsvoice.",
+        "iwlan.",
+        "satellite.",
+        "qns."
     )
 
     /** Matches AOSP and vendor (MediaTek / Nothing OS) display-indicator keys for diagnostics. */
     val DIAGNOSTIC_KEY_REGEX = Regex(
-        "(5g|nr_|_nr|plus|icon|lte_plus|rat_icon|nrca|nr_ca|advanced|mtk|nothing|nt_|grace|pco|band_)",
+        "(5g|(^|_)nr(_|$)|plus|icon|nrca|advanced|mtk|nothing|(^|_)nt_|grace|pco|bandwidth|unmetered_nr|carrier_nr|lte_ca|5gpp|slice|override|rat_)",
         RegexOption.IGNORE_CASE
     )
 
     fun isSafeDiagnosticKey(key: String): Boolean {
         if (key in FORBIDDEN_SIGNAL_BAR_KEYS) return false
         val lower = key.lowercase()
-        if (lower.contains("threshold") && lower != KEY_NR_ADVANCED_THRESHOLD_BW_KHZ) return false
+        if (NOISY_DIAGNOSTIC_PREFIXES.any { lower.startsWith(it) }) return false
+        if (lower.contains("threshold") &&
+            lower != KEY_NR_ADVANCED_THRESHOLD_BW_KHZ &&
+            lower != KEY_LTE_PLUS_THRESHOLD_BW_KHZ
+        ) {
+            return false
+        }
         if (lower.contains("imsi") || lower.contains("imei") || lower.contains("iccid") ||
             lower.contains("msisdn") || lower.contains("number") || lower.contains("gid") ||
             lower.contains("spn") || lower.contains("operator_name") || lower.contains("pin")
@@ -161,6 +181,7 @@ object CarrierConfigKeys {
 
         if (hideLtePlus) {
             booleans[KEY_HIDE_LTE_PLUS_DATA_ICON] = true
+            ints[KEY_LTE_PLUS_THRESHOLD_BW_KHZ] = VALUE_UNREACHABLE_NR_ADV_BW_KHZ
         }
         if (hideDataRatWhenOff) {
             booleans[KEY_ALWAYS_SHOW_DATA_RAT_ICON] = false

@@ -43,6 +43,8 @@ class CarrierConfigKeysTest {
         assertEquals("", spec.strings[CarrierConfigKeys.KEY_5G_ICON_DISPLAY_GRACE_PERIOD])
         assertEquals("", spec.strings[CarrierConfigKeys.KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD])
         assertEquals(0, spec.ints[CarrierConfigKeys.KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC])
+        assertTrue(iconCfg.contains("restricted:None"))
+        assertTrue(iconCfg.contains("legacy:None"))
         assertTrue(spec.allKeys().none { it in CarrierConfigKeys.FORBIDDEN_SIGNAL_BAR_KEYS })
     }
 
@@ -52,6 +54,8 @@ class CarrierConfigKeysTest {
         val iconCfg = spec.strings[CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION]!!
         assertTrue(iconCfg.contains("not_restricted_rrc_idle:None"))
         assertTrue(iconCfg.contains("not_restricted_rrc_con:None"))
+        assertTrue(iconCfg.contains("restricted:None"))
+        assertTrue(iconCfg.contains("legacy:None"))
         assertFalse(iconCfg.contains("5G_Plus"))
     }
 
@@ -64,6 +68,10 @@ class CarrierConfigKeysTest {
         )
         assertFalse(spec.isRestore)
         assertEquals(true, spec.booleans[CarrierConfigKeys.KEY_HIDE_LTE_PLUS_DATA_ICON])
+        assertEquals(
+            CarrierConfigKeys.VALUE_UNREACHABLE_NR_ADV_BW_KHZ,
+            spec.ints[CarrierConfigKeys.KEY_LTE_PLUS_THRESHOLD_BW_KHZ]
+        )
         assertEquals(false, spec.booleans[CarrierConfigKeys.KEY_ALWAYS_SHOW_DATA_RAT_ICON])
         assertFalse(spec.strings.containsKey(CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION))
     }
@@ -84,10 +92,17 @@ class CarrierConfigKeysTest {
     }
 
     @Test
-    fun diagnosticKeyFilterIncludesVendorKeysAndExcludesSignalBarsAndPii() {
+    fun diagnosticKeyFilterIncludesVendorKeysAndExcludesNoiseSignalBarsAndPii() {
         assertTrue(CarrierConfigKeys.isSafeDiagnosticKey("mtk_5g_plus_icon_bool"))
         assertTrue(CarrierConfigKeys.isSafeDiagnosticKey("nt_show_5g_plus_bool"))
+        assertTrue(CarrierConfigKeys.isSafeDiagnosticKey("show_5g_plus_icon_bool"))
+        assertTrue(CarrierConfigKeys.isSafeDiagnosticKey("unmetered_nr_sa_mmwave_bool"))
         assertTrue(CarrierConfigKeys.isSafeDiagnosticKey(CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ))
+        assertTrue(CarrierConfigKeys.isSafeDiagnosticKey(CarrierConfigKeys.KEY_LTE_PLUS_THRESHOLD_BW_KHZ))
+        assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("carrier_instant_lettering_available_bool"))
+        assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("ims.supported_rats_int_array"))
+        assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("imsserviceentitlement.entitlement_version_int"))
+        assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("iwlan.diffie_hellman_groups_int_array"))
         assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("5g_nr_ssrsrp_thresholds_int_array"))
         assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("mtk_imsi_prefix_string"))
         assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("lte_rsrp_thresholds_int_array"))

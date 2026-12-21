@@ -299,7 +299,10 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         if (_isCollectingDiagnostics.value) return
         viewModelScope.launch {
             _isCollectingDiagnostics.value = true
-            val report = configEngine.collectDiagnostics(uiState.value.activeSubId)
+            val report = configEngine.collectDiagnostics(
+                subId = uiState.value.activeSubId,
+                allSubIds = uiState.value.simSlots.map { it.subscriptionId }
+            )
             if (report != null) {
                 _diagnostics.value = report
                 _snackbarEvents.tryEmit("Diagnostics collected.")

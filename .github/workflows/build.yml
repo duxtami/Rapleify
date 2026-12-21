@@ -44,21 +44,26 @@ jobs:
         run: ./gradlew testDebugUnitTest assembleRelease --no-daemon --stacktrace
 
       - name: Verify APK signature and prepare artifact
+        id: pkg
         run: |
+          VERSION="$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | head -n 1 | cut -d'"' -f2)"
+          test -n "$VERSION"
           APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
           test -n "$APK_PATH"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK_PATH"
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | head -n 15
           mkdir -p artifacts
-          cp "$APK_PATH" artifacts/Rapleify-v1.0.2-release.apk
+          OUT_NAME="Rapleify-v${VERSION}-release.apk"
+          cp "$APK_PATH" "artifacts/${OUT_NAME}"
           cd artifacts
-          sha256sum Rapleify-v1.0.2-release.apk > Rapleify-v1.0.2-release.apk.sha256
-          cat Rapleify-v1.0.2-release.apk.sha256
+          sha256sum "${OUT_NAME}" > "${OUT_NAME}.sha256"
+          cat "${OUT_NAME}.sha256"
+          echo "artifact_name=rapleify-v${VERSION}-release-apk" >> "$GITHUB_OUTPUT"
 
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rapleify-v1.0.2-release-apk
+          name: ${{ steps.pkg.outputs.artifact_name }}
           path: artifacts/*
           if-no-files-found: error
 

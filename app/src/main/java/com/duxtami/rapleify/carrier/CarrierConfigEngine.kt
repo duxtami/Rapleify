@@ -224,15 +224,20 @@ class CarrierConfigEngine(
         compatibility = compatibility
     )
 
-    suspend fun collectDiagnostics(subId: Int): DiagnosticReport? = withContext(Dispatchers.IO) {
+    suspend fun collectDiagnostics(
+        subId: Int,
+        allSubIds: List<Int> = emptyList()
+    ): DiagnosticReport? = withContext(Dispatchers.IO) {
         if (!shizukuManager.isBinderAuthorized()) return@withContext null
         val resolvedSubId = if (subId >= 0) subId else {
             runCatching { SubscriptionManager.getDefaultDataSubscriptionId() }.getOrDefault(-1)
         }
+        val resolvedAll = allSubIds.filter { it >= 0 }.distinct()
+            .ifEmpty { if (resolvedSubId >= 0) listOf(resolvedSubId) else emptyList() }
 
         // Prefer ShizukuShellBridge (instant, works even when UserService hits LoadedApk NPE).
         val raw = if (shizukuManager.ensureShellBridgeReady()) {
-            ShizukuShellBridge.collectDiagnosticsRaw(resolvedSubId)
+            ShizukuShellBridge.collectDiagnosticsRaw(resolvedSubId, resolvedAll)
         } else {
             val svc = shizukuManager.awaitUserService(timeoutMs = 1_200L) ?: return@withContext null
             runCatching { svc.collectReadOnlyDiagnostics(resolvedSubId) }.getOrNull()
@@ -303,6 +308,8 @@ class CarrierConfigEngine(
                 val mode = NetworkMode.fromKey(prefs.getString(RapleifyBrokerInstrumentation.RES_MODE, null))
                 val msg = prefs.getString(RapleifyBrokerInstrumentation.RES_MESSAGE, null).orEmpty()
                 val readBack = prefs.getString(RapleifyBrokerInstrumentation.RES_READBACK, null).orEmpty()
+                val extraKeys = prefs.getString(RapleifyBrokerInstrumentation.RES_EXTRA_KEYS, null).orEmpty()
+                val liveTelephony = prefs.getString(RapleifyBrokerInstrumentation.RES_LIVE_TELEPHONY, null).orEmpty()
                 val suppressed = prefs.getBoolean(RapleifyBrokerInstrumentation.RES_SUPPRESSED, false)
                 val ts = prefs.getLong(RapleifyBrokerInstrumentation.KEY_TS, System.currentTimeMillis())
                 val hideLte = prefs.getBoolean("pending_hide_lte_plus", false)
@@ -313,13 +320,14 @@ class CarrierConfigEngine(
                     .putBoolean(RapleifyBrokerInstrumentation.KEY_AWAITING_BROKER, false)
                     .apply()
 
+                val combinedSummary = formatBrokerSummary(readBack, liveTelephony, extraKeys)
                 val res = ApplyResult(
                     success = ok,
                     subscriptionId = subId,
                     appliedMode = mode,
                     methodUsed = OverridePath.BROKER_UIAUTOMATION,
                     message = msg,
-                    readBackSummary = readBack.replace(";;", "\n").ifBlank { null },
+                    readBackSummary = combinedSummary,
                     verifiedSuppression = if (mode == NetworkMode.ORIGINAL) null else suppressed,
                     timestampMillis = ts
                 )
@@ -360,7 +368,9 @@ class CarrierConfigEngine(
             ?: (code == -1)
         val msg = kv[RapleifyBrokerInstrumentation.RES_MESSAGE]
             ?: if (ok) "Applied via BrokerInstrumentation." else raw.take(360).replace('\n', ' ')
-        val readBack = kv[RapleifyBrokerInstrumentation.RES_READBACK]?.replace(";;", "\n")?.ifBlank { null }
+        val readBack = kv[RapleifyBrokerInstrumentation.RES_READBACK].orEmpty()
+        val liveTelephony = kv[RapleifyBrokerInstrumentation.RES_LIVE_TELEPHONY].orEmpty()
+        val extraKeys = kv[RapleifyBrokerInstrumentation.RES_EXTRA_KEYS].orEmpty()
         val suppressed = kv[RapleifyBrokerInstrumentation.RES_SUPPRESSED]?.toBooleanStrictOrNull()
 
         return ApplyResult(
@@ -369,8 +379,32 @@ class CarrierConfigEngine(
             appliedMode = mode,
             methodUsed = OverridePath.BROKER_UIAUTOMATION,
             message = msg,
-            readBackSummary = readBack,
+            readBackSummary = formatBrokerSummary(readBack, liveTelephony, extraKeys),
             verifiedSuppression = if (mode == NetworkMode.ORIGINAL) null else suppressed
         )
+    }
+
+    private fun formatBrokerSummary(
+        readBack: String,
+        liveTelephony: String,
+        extraKeys: String
+    ): String? {
+        val out = buildString {
+            if (liveTelephony.isNotBlank()) {
+                appendLine("=== LIVE TELEPHONY ===")
+                appendLine(liveTelephony.replace(";;", "\n"))
+            }
+            if (readBack.isNotBlank()) {
+                if (isNotEmpty()) appendLine()
+                appendLine("=== CARRIER CONFIG READ-BACK ===")
+                appendLine(readBack.replace(";;", "\n"))
+            }
+            if (extraKeys.isNotBlank()) {
+                if (isNotEmpty()) appendLine()
+                appendLine("=== VENDOR & NR KEYS ===")
+                appendLine(extraKeys.replace(";;", "\n"))
+            }
+        }.trim()
+        return out.ifBlank { null }
     }
 }

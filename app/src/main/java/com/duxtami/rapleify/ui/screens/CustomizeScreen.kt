@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -25,6 +28,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NetworkCell
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.SimCard
@@ -32,6 +36,7 @@ import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -46,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +65,7 @@ import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.StatusBarPreviewCard
 import com.duxtami.rapleify.ui.components.StatusPill
 import com.duxtami.rapleify.ui.components.groupItemShape
+import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
@@ -72,6 +79,7 @@ fun CustomizeScreen(
     onRestoreDefaults: () -> Unit,
     onOpenLimitationSheet: () -> Unit
 ) {
+    val context = LocalContext.current
     val semantics = LocalSemanticColors.current
     val ready = state.shizukuState is ShizukuState.Ready && !state.isBusy
     val activeMode = state.appliedModeForCurrentBoot
@@ -264,27 +272,71 @@ fun CustomizeScreen(
         }
 
         // Read-back verification box
-        state.lastApplyResult?.readBackSummary?.let { readBack ->
+        val lastResult = state.lastApplyResult
+        val readBack = lastResult?.readBackSummary
+        if (lastResult != null && readBack != null) {
             item {
+                val fullLog = buildString {
+                    appendLine("Rapleify Apply Log")
+                    appendLine("Mode: ${lastResult.appliedMode.key} | Method: ${lastResult.methodUsed.name} | OK: ${lastResult.success} | Verified: ${lastResult.verifiedSuppression}")
+                    appendLine("Message: ${lastResult.message}")
+                    appendLine()
+                    append(readBack)
+                }
+                val openShareSheet = {
+                    shareLogText(
+                        context = context,
+                        subject = "Rapleify Read-Back Log",
+                        body = fullLog
+                    )
+                }
                 ExpressiveCard(
+                    modifier = Modifier.clickable(onClick = openShareSheet),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                     shape = RoundedCornerShape(22.dp)
                 ) {
-                    Text(
-                        text = "Last Telephony read-back",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Last Telephony read-back",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Tap log to share",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        IconButton(onClick = openShareSheet, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "Share read-back log",
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = readBack,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            text = readBack,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp
+                            ),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
@@ -319,6 +371,7 @@ private fun ModeOptionRow(
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
+    val context = LocalContext.current
     val semantics = LocalSemanticColors.current
     val bg by animateColorAsState(
         targetValue = when {

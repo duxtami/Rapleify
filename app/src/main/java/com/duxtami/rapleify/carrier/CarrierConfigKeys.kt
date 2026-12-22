@@ -10,16 +10,19 @@ import com.duxtami.rapleify.data.model.NetworkMode
 data class CarrierConfigSpec(
     val isRestore: Boolean,
     val strings: Map<String, String> = emptyMap(),
+    val stringArrays: Map<String, Array<String>> = emptyMap(),
     val ints: Map<String, Int> = emptyMap(),
     val intArrays: Map<String, IntArray> = emptyMap(),
     val booleans: Map<String, Boolean> = emptyMap()
 ) {
-    fun allKeys(): Set<String> = strings.keys + ints.keys + intArrays.keys + booleans.keys
+    fun allKeys(): Set<String> =
+        strings.keys + stringArrays.keys + ints.keys + intArrays.keys + booleans.keys
 
     fun toPersistableBundle(): PersistableBundle? {
         if (isRestore) return null
         return PersistableBundle().apply {
             strings.forEach { (k, v) -> putString(k, v) }
+            stringArrays.forEach { (k, v) -> putStringArray(k, v) }
             ints.forEach { (k, v) -> putInt(k, v) }
             intArrays.forEach { (k, v) -> putIntArray(k, v) }
             booleans.forEach { (k, v) -> putBoolean(k, v) }
@@ -30,7 +33,8 @@ data class CarrierConfigSpec(
 }
 
 /**
- * Verified AOSP CarrierConfigManager keys controlling mobile network technology indicator display.
+ * Verified AOSP, Nothing OS 4.1, and MediaTek CarrierConfigManager keys controlling mobile
+ * network technology indicator display.
  *
  * Safety invariant: Rapleify NEVER touches signal-strength threshold arrays
  * (ssrsrp/ssrsrq/sssinr/rsrp) or SystemUI's icon_blacklist "mobile" slot, so mobile signal bars
@@ -47,6 +51,18 @@ object CarrierConfigKeys {
     const val KEY_5G_ICON_DISPLAY_GRACE_PERIOD = "5g_icon_display_grace_period_string"
     const val KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD = "5g_icon_display_secondary_grace_period_string"
     const val KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC = "nr_advanced_bands_secondary_timer_seconds_int"
+    const val KEY_NR_ADV_PCI_CHANGE_SECONDARY_TIMER_SEC = "nr_advanced_pci_change_secondary_timer_seconds_int"
+
+    // Nothing OS 4.1 proprietary 5G+ / 5G++ rules (confirmed on Nothing A142P / B4.1-260813-0941):
+    // Jio (SUB 1): nt_5g_plus_display_rules_string_array=[NR, UWB], nt_5g_plus_plus_display_rules_string_array=[NRCA]
+    // Airtel (SUB 3): nt_5g_plus_display_rules_string_array=[NRCA, UWB]
+    const val KEY_NT_5G_PLUS_DISPLAY_RULES = "nt_5g_plus_display_rules_string_array"
+    const val KEY_NT_5G_PLUS_PLUS_DISPLAY_RULES = "nt_5g_plus_plus_display_rules_string_array"
+    const val KEY_NT_CARRIER_ENHANCE_NR_ICON = "nt_carrier_enhance_nr_icon_bool"
+
+    // MediaTek NR bandwidth ratchet
+    const val KEY_MTK_RATCHET_NR_BANDWIDTH = "mtk_key_ratchet_nr_bandwidth_bool"
+
     const val KEY_HIDE_LTE_PLUS_DATA_ICON = "hide_lte_plus_data_icon_bool"
     const val KEY_LTE_PLUS_THRESHOLD_BW_KHZ = "lte_plus_threshold_bandwidth_khz_int"
     const val KEY_ALWAYS_SHOW_DATA_RAT_ICON = "always_show_data_rat_icon_bool"
@@ -80,6 +96,11 @@ object CarrierConfigKeys {
         KEY_5G_ICON_DISPLAY_GRACE_PERIOD,
         KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD,
         KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC,
+        KEY_NR_ADV_PCI_CHANGE_SECONDARY_TIMER_SEC,
+        KEY_NT_5G_PLUS_DISPLAY_RULES,
+        KEY_NT_5G_PLUS_PLUS_DISPLAY_RULES,
+        KEY_NT_CARRIER_ENHANCE_NR_ICON,
+        KEY_MTK_RATCHET_NR_BANDWIDTH,
         KEY_HIDE_LTE_PLUS_DATA_ICON,
         KEY_LTE_PLUS_THRESHOLD_BW_KHZ,
         KEY_ALWAYS_SHOW_DATA_RAT_ICON
@@ -145,6 +166,7 @@ object CarrierConfigKeys {
         }
 
         val strings = mutableMapOf<String, String>()
+        val stringArrays = mutableMapOf<String, Array<String>>()
         val ints = mutableMapOf<String, Int>()
         val intArrays = mutableMapOf<String, IntArray>()
         val booleans = mutableMapOf<String, Boolean>()
@@ -152,28 +174,12 @@ object CarrierConfigKeys {
         when (effectiveMode) {
             NetworkMode.HIDE_PLUS -> {
                 strings[KEY_5G_ICON_CONFIGURATION] = VALUE_5G_ICON_CONFIG_HIDE_PLUS
-                strings[KEY_5G_ICON_DISPLAY_GRACE_PERIOD] = ""
-                strings[KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD] = ""
-                ints[KEY_NR_ADVANCED_THRESHOLD_BW_KHZ] = VALUE_UNREACHABLE_NR_ADV_BW_KHZ
-                intArrays[KEY_ADDITIONAL_NR_ADVANCED_BANDS] = intArrayOf()
-                ints[KEY_NR_ADVANCED_CAPABLE_PCO_ID] = 0
-                ints[KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC] = 0
-                booleans[KEY_INCLUDE_LTE_FOR_NR_ADV_BW] = false
-                booleans[KEY_RATCHET_NR_ADV_BW_IDLE] = false
-                booleans[KEY_ENABLE_NR_ADV_FOR_ROAMING] = false
+                applyNrAdvancedSuppression(strings, stringArrays, ints, intArrays, booleans)
             }
 
             NetworkMode.STRICT_NR -> {
                 strings[KEY_5G_ICON_CONFIGURATION] = VALUE_5G_ICON_CONFIG_STRICT_NR
-                strings[KEY_5G_ICON_DISPLAY_GRACE_PERIOD] = ""
-                strings[KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD] = ""
-                ints[KEY_NR_ADVANCED_THRESHOLD_BW_KHZ] = VALUE_UNREACHABLE_NR_ADV_BW_KHZ
-                intArrays[KEY_ADDITIONAL_NR_ADVANCED_BANDS] = intArrayOf()
-                ints[KEY_NR_ADVANCED_CAPABLE_PCO_ID] = 0
-                ints[KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC] = 0
-                booleans[KEY_INCLUDE_LTE_FOR_NR_ADV_BW] = false
-                booleans[KEY_RATCHET_NR_ADV_BW_IDLE] = false
-                booleans[KEY_ENABLE_NR_ADV_FOR_ROAMING] = false
+                applyNrAdvancedSuppression(strings, stringArrays, ints, intArrays, booleans)
             }
 
             NetworkMode.ORIGINAL, NetworkMode.HIDE_ALL_TEXT -> Unit
@@ -190,6 +196,7 @@ object CarrierConfigKeys {
         val spec = CarrierConfigSpec(
             isRestore = false,
             strings = strings,
+            stringArrays = stringArrays,
             ints = ints,
             intArrays = intArrays,
             booleans = booleans
@@ -201,15 +208,63 @@ object CarrierConfigKeys {
         return spec
     }
 
+    private fun applyNrAdvancedSuppression(
+        strings: MutableMap<String, String>,
+        stringArrays: MutableMap<String, Array<String>>,
+        ints: MutableMap<String, Int>,
+        intArrays: MutableMap<String, IntArray>,
+        booleans: MutableMap<String, Boolean>
+    ) {
+        // AOSP NR Advanced suppression
+        strings[KEY_5G_ICON_DISPLAY_GRACE_PERIOD] = ""
+        strings[KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD] = ""
+        ints[KEY_NR_ADVANCED_THRESHOLD_BW_KHZ] = VALUE_UNREACHABLE_NR_ADV_BW_KHZ
+        intArrays[KEY_ADDITIONAL_NR_ADVANCED_BANDS] = intArrayOf()
+        ints[KEY_NR_ADVANCED_CAPABLE_PCO_ID] = 0
+        ints[KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC] = 0
+        ints[KEY_NR_ADV_PCI_CHANGE_SECONDARY_TIMER_SEC] = 0
+        booleans[KEY_INCLUDE_LTE_FOR_NR_ADV_BW] = false
+        booleans[KEY_RATCHET_NR_ADV_BW_IDLE] = false
+        booleans[KEY_ENABLE_NR_ADV_FOR_ROAMING] = false
+
+        // Nothing OS 4.1 proprietary 5G+ / 5G++ rules (prevents [NR, UWB] / [NRCA] badges)
+        stringArrays[KEY_NT_5G_PLUS_DISPLAY_RULES] = emptyArray()
+        stringArrays[KEY_NT_5G_PLUS_PLUS_DISPLAY_RULES] = emptyArray()
+        booleans[KEY_NT_CARRIER_ENHANCE_NR_ICON] = false
+
+        // MediaTek NR bandwidth ratchet
+        booleans[KEY_MTK_RATCHET_NR_BANDWIDTH] = false
+    }
+
+    /** Formats PersistableBundle values (including String[] and IntArray) cleanly for read-back. */
+    fun formatConfigValue(value: Any?): String = when (value) {
+        null -> "<default/unset>"
+        is IntArray -> value.joinToString(prefix = "[", postfix = "]")
+        is Array<*> -> value.joinToString(prefix = "[", postfix = "]")
+        else -> value.toString()
+    }
+
     /**
      * Checks whether a read-back CarrierConfig snapshot confirms that NR Advanced ("5G+")
-     * suppression keys actually took effect in Telephony.
+     * suppression keys actually took effect in Telephony — including Nothing OS 4.1 `nt_*`
+     * display rules when present on the device.
      */
     fun verifySuppressionReadBack(readBack: Map<String, String>): Boolean {
         val iconCfg = readBack[KEY_5G_ICON_CONFIGURATION] ?: return false
         val thresholdStr = readBack[KEY_NR_ADVANCED_THRESHOLD_BW_KHZ]
         val threshold = thresholdStr?.toIntOrNull() ?: 0
         val noPlusInIconConfig = !iconCfg.contains("5G_Plus", ignoreCase = true)
-        return noPlusInIconConfig && threshold >= VALUE_UNREACHABLE_NR_ADV_BW_KHZ
+        if (!noPlusInIconConfig || threshold < VALUE_UNREACHABLE_NR_ADV_BW_KHZ) return false
+
+        val ntPlus = readBack[KEY_NT_5G_PLUS_DISPLAY_RULES]
+        if (ntPlus != null && ntPlus != "<default/unset>" && ntPlus != "[]") return false
+
+        val ntPlusPlus = readBack[KEY_NT_5G_PLUS_PLUS_DISPLAY_RULES]
+        if (ntPlusPlus != null && ntPlusPlus != "<default/unset>" && ntPlusPlus != "[]") return false
+
+        val ntEnhance = readBack[KEY_NT_CARRIER_ENHANCE_NR_ICON]
+        if (ntEnhance != null && ntEnhance != "<default/unset>" && ntEnhance != "false") return false
+
+        return true
     }
 }

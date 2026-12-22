@@ -313,11 +313,7 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
         val bundle = runCatching { ccm.getConfigForSubId(subId) }.getOrNull() ?: return emptyMap()
         val out = linkedMapOf<String, String>()
         for (key in CarrierConfigKeys.INSPECTED_KEYS) {
-            out[key] = when (val value = bundle.get(key)) {
-                null -> "<default/unset>"
-                is IntArray -> value.joinToString(prefix = "[", postfix = "]")
-                else -> value.toString()
-            }
+            out[key] = CarrierConfigKeys.formatConfigValue(bundle.get(key))
         }
         return out
     }

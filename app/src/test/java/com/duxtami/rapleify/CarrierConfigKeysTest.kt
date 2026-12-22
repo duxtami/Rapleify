@@ -43,6 +43,11 @@ class CarrierConfigKeysTest {
         assertEquals("", spec.strings[CarrierConfigKeys.KEY_5G_ICON_DISPLAY_GRACE_PERIOD])
         assertEquals("", spec.strings[CarrierConfigKeys.KEY_5G_ICON_DISPLAY_SECONDARY_GRACE_PERIOD])
         assertEquals(0, spec.ints[CarrierConfigKeys.KEY_NR_ADV_BANDS_SECONDARY_TIMER_SEC])
+        assertEquals(0, spec.ints[CarrierConfigKeys.KEY_NR_ADV_PCI_CHANGE_SECONDARY_TIMER_SEC])
+        assertEquals(0, spec.stringArrays[CarrierConfigKeys.KEY_NT_5G_PLUS_DISPLAY_RULES]?.size)
+        assertEquals(0, spec.stringArrays[CarrierConfigKeys.KEY_NT_5G_PLUS_PLUS_DISPLAY_RULES]?.size)
+        assertEquals(false, spec.booleans[CarrierConfigKeys.KEY_NT_CARRIER_ENHANCE_NR_ICON])
+        assertEquals(false, spec.booleans[CarrierConfigKeys.KEY_MTK_RATCHET_NR_BANDWIDTH])
         assertTrue(iconCfg.contains("restricted:None"))
         assertTrue(iconCfg.contains("legacy:None"))
         assertTrue(spec.allKeys().none { it in CarrierConfigKeys.FORBIDDEN_SIGNAL_BAR_KEYS })
@@ -57,6 +62,9 @@ class CarrierConfigKeysTest {
         assertTrue(iconCfg.contains("restricted:None"))
         assertTrue(iconCfg.contains("legacy:None"))
         assertFalse(iconCfg.contains("5G_Plus"))
+        assertEquals(0, spec.stringArrays[CarrierConfigKeys.KEY_NT_5G_PLUS_DISPLAY_RULES]?.size)
+        assertEquals(0, spec.stringArrays[CarrierConfigKeys.KEY_NT_5G_PLUS_PLUS_DISPLAY_RULES]?.size)
+        assertEquals(false, spec.booleans[CarrierConfigKeys.KEY_NT_CARRIER_ENHANCE_NR_ICON])
     }
 
     @Test
@@ -78,17 +86,43 @@ class CarrierConfigKeysTest {
 
     @Test
     fun verifySuppressionReadBackDetectsActiveAndUnsuppressedStates() {
-        val good = mapOf(
+        val goodAospOnly = mapOf(
             CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION to CarrierConfigKeys.VALUE_5G_ICON_CONFIG_HIDE_PLUS,
-            CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ to CarrierConfigKeys.VALUE_UNREACHABLE_NR_ADV_BW_KHZ.toString()
+            CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ to CarrierConfigKeys.VALUE_UNREACHABLE_NR_ADV_BW_KHZ.toString(),
+            CarrierConfigKeys.KEY_NT_5G_PLUS_DISPLAY_RULES to "<default/unset>"
+        )
+        val goodNothing = mapOf(
+            CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION to CarrierConfigKeys.VALUE_5G_ICON_CONFIG_HIDE_PLUS,
+            CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ to CarrierConfigKeys.VALUE_UNREACHABLE_NR_ADV_BW_KHZ.toString(),
+            CarrierConfigKeys.KEY_NT_5G_PLUS_DISPLAY_RULES to "[]",
+            CarrierConfigKeys.KEY_NT_5G_PLUS_PLUS_DISPLAY_RULES to "[]",
+            CarrierConfigKeys.KEY_NT_CARRIER_ENHANCE_NR_ICON to "false"
+        )
+        val badNothingRules = mapOf(
+            CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION to CarrierConfigKeys.VALUE_5G_ICON_CONFIG_HIDE_PLUS,
+            CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ to CarrierConfigKeys.VALUE_UNREACHABLE_NR_ADV_BW_KHZ.toString(),
+            CarrierConfigKeys.KEY_NT_5G_PLUS_DISPLAY_RULES to "[NR, UWB]",
+            CarrierConfigKeys.KEY_NT_5G_PLUS_PLUS_DISPLAY_RULES to "[NRCA]",
+            CarrierConfigKeys.KEY_NT_CARRIER_ENHANCE_NR_ICON to "true"
         )
         val bad = mapOf(
             CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION to "connected_mmwave:5G_Plus,connected:5G",
             CarrierConfigKeys.KEY_NR_ADVANCED_THRESHOLD_BW_KHZ to "20000"
         )
-        assertTrue(CarrierConfigKeys.verifySuppressionReadBack(good))
+        assertTrue(CarrierConfigKeys.verifySuppressionReadBack(goodAospOnly))
+        assertTrue(CarrierConfigKeys.verifySuppressionReadBack(goodNothing))
+        assertFalse(CarrierConfigKeys.verifySuppressionReadBack(badNothingRules))
         assertFalse(CarrierConfigKeys.verifySuppressionReadBack(bad))
         assertFalse(CarrierConfigKeys.verifySuppressionReadBack(emptyMap()))
+    }
+
+    @Test
+    fun formatConfigValueFormatsStringAndIntArrays() {
+        assertEquals("<default/unset>", CarrierConfigKeys.formatConfigValue(null))
+        assertEquals("[]", CarrierConfigKeys.formatConfigValue(emptyArray<String>()))
+        assertEquals("[NR, UWB]", CarrierConfigKeys.formatConfigValue(arrayOf("NR", "UWB")))
+        assertEquals("[1, 2]", CarrierConfigKeys.formatConfigValue(intArrayOf(1, 2)))
+        assertEquals("true", CarrierConfigKeys.formatConfigValue(true))
     }
 
     @Test

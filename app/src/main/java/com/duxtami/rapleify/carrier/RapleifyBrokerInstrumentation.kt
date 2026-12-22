@@ -56,6 +56,22 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
             val hideDataRatWhenOff =
                 args.getString(ARG_HIDE_DATA_RAT_OFF)?.toBooleanStrictOrNull() ?: false
             val clearFirst = args.getString(ARG_CLEAR_FIRST)?.toBooleanStrictOrNull() ?: false
+            val customCarrierName = args.getString(ARG_CARRIER_NAME_B64)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { encoded ->
+                    runCatching {
+                        String(
+                            android.util.Base64.decode(
+                                encoded,
+                                android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING
+                            ),
+                            Charsets.UTF_8
+                        )
+                    }.getOrDefault("")
+                }
+                .orEmpty()
+                .trim()
+                .take(CarrierConfigKeys.MAX_CARRIER_NAME_LENGTH)
 
             val ctx = targetContext ?: context
             val subIds = parseSubIds(rawSubIds)
@@ -165,7 +181,8 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                     val spec = CarrierConfigKeys.buildSpec(
                         mode = mode,
                         hideLtePlus = hideLtePlus,
-                        hideDataRatWhenOff = hideDataRatWhenOff
+                        hideDataRatWhenOff = hideDataRatWhenOff,
+                        customCarrierName = customCarrierName
                     )
                     val bundle = spec.toPersistableBundle()
                     // AOSP CarrierConfigLoader.overrideConfig() MERGES non-null bundles via putAll().
@@ -184,8 +201,10 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                     val snapshots = subIds.map { it to readBackConfig(ccm, it) }
                     val allVerified = if (spec.isRestore) {
                         false
-                    } else {
+                    } else if (mode == NetworkMode.HIDE_PLUS || mode == NetworkMode.STRICT_NR) {
                         snapshots.all { (_, snap) -> CarrierConfigKeys.verifySuppressionReadBack(snap) }
+                    } else {
+                        true
                     }
                     val combinedReadBack = encodeMultiSnapshot(snapshots)
                     val extra = scanExtraVendorKeysMulti(ccm, subIds)
@@ -197,11 +216,16 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
                         spec.isRestore -> "Restored default carrier configuration for $subLabel."
                         mode == NetworkMode.HIDE_PLUS || mode == NetworkMode.STRICT_NR -> {
                             if (allVerified) {
-                                "Applied ${mode.title} to $subLabel (CarrierConfig keys verified). If 5G+/5G++ stays on the status bar, tap this log to share diagnostics or run Read-only diagnostics in Shizuku."
+                                if (customCarrierName.isNotEmpty()) {
+                                    "Applied ${mode.title} + carrier name \"$customCarrierName\" to $subLabel."
+                                } else {
+                                    "Applied ${mode.title} to $subLabel (CarrierConfig keys verified). If 5G+/5G++ stays on the status bar, tap this log to share diagnostics or run Read-only diagnostics in Shizuku."
+                                }
                             } else {
                                 "Override sent to $subLabel, but Telephony read-back did not confirm all NR Advanced keys on this ROM."
                             }
                         }
+                        customCarrierName.isNotEmpty() -> "Applied carrier name \"$customCarrierName\" to $subLabel."
                         else -> "Applied CarrierConfig overrides for $subLabel."
                     }
                     finishWithResult(
@@ -444,6 +468,7 @@ class RapleifyBrokerInstrumentation : Instrumentation() {
         const val ARG_HIDE_LTE_PLUS = "hideLtePlus"
         const val ARG_HIDE_DATA_RAT_OFF = "hideDataRatWhenOff"
         const val ARG_CLEAR_FIRST = "clearFirst"
+        const val ARG_CARRIER_NAME_B64 = "carrierNameB64"
 
         const val ACTION_APPLY = "apply"
         const val ACTION_RESTORE = "restore"

@@ -67,6 +67,11 @@ object CarrierConfigKeys {
     const val KEY_LTE_PLUS_THRESHOLD_BW_KHZ = "lte_plus_threshold_bandwidth_khz_int"
     const val KEY_ALWAYS_SHOW_DATA_RAT_ICON = "always_show_data_rat_icon_bool"
 
+    // Custom carrier vanity name (credited to nullbytepl/CarrierVanityName)
+    const val KEY_CARRIER_NAME_OVERRIDE = "carrier_name_override_bool"
+    const val KEY_CARRIER_NAME = "carrier_name_string"
+    const val MAX_CARRIER_NAME_LENGTH = 48
+
     /**
      * Suppresses NR Advanced ("5G+" / "5G++") in every AOSP NetworkTypeController state while
      * keeping regular "5G" visible.
@@ -103,7 +108,9 @@ object CarrierConfigKeys {
         KEY_MTK_RATCHET_NR_BANDWIDTH,
         KEY_HIDE_LTE_PLUS_DATA_ICON,
         KEY_LTE_PLUS_THRESHOLD_BW_KHZ,
-        KEY_ALWAYS_SHOW_DATA_RAT_ICON
+        KEY_ALWAYS_SHOW_DATA_RAT_ICON,
+        KEY_CARRIER_NAME_OVERRIDE,
+        KEY_CARRIER_NAME
     )
 
     private val NOISY_DIAGNOSTIC_PREFIXES: List<String> = listOf(
@@ -158,10 +165,13 @@ object CarrierConfigKeys {
     fun buildSpec(
         mode: NetworkMode,
         hideLtePlus: Boolean = false,
-        hideDataRatWhenOff: Boolean = false
+        hideDataRatWhenOff: Boolean = false,
+        customCarrierName: String = ""
     ): CarrierConfigSpec {
+        val cleanName = customCarrierName.trim().take(48)
+        val hasCustomName = cleanName.isNotEmpty()
         val effectiveMode = if (mode.isSupportedViaShizuku) mode else NetworkMode.ORIGINAL
-        if (effectiveMode == NetworkMode.ORIGINAL && !hideLtePlus && !hideDataRatWhenOff) {
+        if (effectiveMode == NetworkMode.ORIGINAL && !hideLtePlus && !hideDataRatWhenOff && !hasCustomName) {
             return CarrierConfigSpec(isRestore = true)
         }
 
@@ -191,6 +201,10 @@ object CarrierConfigKeys {
         }
         if (hideDataRatWhenOff) {
             booleans[KEY_ALWAYS_SHOW_DATA_RAT_ICON] = false
+        }
+        if (hasCustomName) {
+            booleans[KEY_CARRIER_NAME_OVERRIDE] = true
+            strings[KEY_CARRIER_NAME] = cleanName
         }
 
         val spec = CarrierConfigSpec(

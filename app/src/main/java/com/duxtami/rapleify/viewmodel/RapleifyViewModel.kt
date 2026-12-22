@@ -283,7 +283,9 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
     fun applyNetworkMode(
         mode: NetworkMode,
         hideLtePlus: Boolean = uiState.value.prefs.hideLtePlus,
-        hideDataRatWhenOff: Boolean = uiState.value.prefs.hideDataRatWhenOff
+        hideDataRatWhenOff: Boolean = uiState.value.prefs.hideDataRatWhenOff,
+        customCarrierName: String = uiState.value.prefs.customCarrierName,
+        forceClearFirst: Boolean = false
     ) {
         if (!mode.isSupportedViaShizuku) {
             _showLimitationSheet.value = true
@@ -291,26 +293,30 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         }
         val state = uiState.value
         if (state.isBusy) return
+        val cleanName = customCarrierName.trim().take(48)
 
         viewModelScope.launch {
             _isBusy.value = true
             val prevMode = state.appliedModeForCurrentBoot
-            val clearFirst = (prevMode != NetworkMode.ORIGINAL && mode == NetworkMode.ORIGINAL) ||
+            val clearFirst = forceClearFirst ||
+                (prevMode != NetworkMode.ORIGINAL && mode == NetworkMode.ORIGINAL) ||
                 (prevMode == NetworkMode.STRICT_NR && mode == NetworkMode.HIDE_PLUS) ||
                 (state.prefs.hideLtePlus && !hideLtePlus) ||
-                (state.prefs.hideDataRatWhenOff && !hideDataRatWhenOff)
+                (state.prefs.hideDataRatWhenOff && !hideDataRatWhenOff) ||
+                (state.prefs.customCarrierName.isNotEmpty() && cleanName.isEmpty())
             val result = configEngine.applyMode(
                 subIds = state.targetSubIds,
                 mode = mode,
                 hideLtePlus = hideLtePlus,
                 hideDataRatWhenOff = hideDataRatWhenOff,
                 compatibility = compatibility,
-                clearFirst = clearFirst
+                clearFirst = clearFirst,
+                customCarrierName = cleanName
             )
             _lastApplyResult.value = result
             if (!result.isPending) {
                 if (result.success) {
-                    if (mode == NetworkMode.ORIGINAL && !hideLtePlus && !hideDataRatWhenOff) {
+                    if (mode == NetworkMode.ORIGINAL && !hideLtePlus && !hideDataRatWhenOff && cleanName.isEmpty()) {
                         prefsRepo.clearAppliedState(bootId, result.timestampMillis)
                     } else {
                         prefsRepo.saveAppliedState(
@@ -320,7 +326,8 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
                             subId = result.subscriptionId,
                             bootId = bootId,
                             method = result.methodUsed.name,
-                            timestampMillis = result.timestampMillis
+                            timestampMillis = result.timestampMillis,
+                            customCarrierName = cleanName
                         )
                     }
                     _snackbarEvents.tryEmit(result.message)
@@ -340,7 +347,8 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         applyNetworkMode(
             mode = uiState.value.appliedModeForCurrentBoot,
             hideLtePlus = enabled,
-            hideDataRatWhenOff = uiState.value.prefs.hideDataRatWhenOff
+            hideDataRatWhenOff = uiState.value.prefs.hideDataRatWhenOff,
+            customCarrierName = uiState.value.prefs.customCarrierName
         )
     }
 
@@ -348,7 +356,29 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         applyNetworkMode(
             mode = uiState.value.appliedModeForCurrentBoot,
             hideLtePlus = uiState.value.prefs.hideLtePlus,
-            hideDataRatWhenOff = enabled
+            hideDataRatWhenOff = enabled,
+            customCarrierName = uiState.value.prefs.customCarrierName
+        )
+    }
+
+    fun applyCarrierName(name: String) {
+        val clean = name.trim().take(48)
+        applyNetworkMode(
+            mode = uiState.value.appliedModeForCurrentBoot,
+            hideLtePlus = uiState.value.prefs.hideLtePlus,
+            hideDataRatWhenOff = uiState.value.prefs.hideDataRatWhenOff,
+            customCarrierName = clean,
+            forceClearFirst = clean.isEmpty()
+        )
+    }
+
+    fun resetCarrierName() {
+        applyNetworkMode(
+            mode = uiState.value.appliedModeForCurrentBoot,
+            hideLtePlus = uiState.value.prefs.hideLtePlus,
+            hideDataRatWhenOff = uiState.value.prefs.hideDataRatWhenOff,
+            customCarrierName = "",
+            forceClearFirst = true
         )
     }
 
@@ -410,11 +440,14 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
     private fun consumePendingBrokerResult() {
         viewModelScope.launch {
             val pending = configEngine.consumePendingBrokerResult() ?: return@launch
-            val (result, hideLte, hideOff) = pending
+            val result = pending.result
+            val hideLte = pending.hideLtePlus
+            val hideOff = pending.hideDataRatWhenOff
+            val carrierName = pending.customCarrierName
             _lastApplyResult.value = result
             _isBusy.value = false
             if (result.success) {
-                if (result.appliedMode == NetworkMode.ORIGINAL && !hideLte && !hideOff) {
+                if (result.appliedMode == NetworkMode.ORIGINAL && !hideLte && !hideOff && carrierName.isEmpty()) {
                     prefsRepo.clearAppliedState(bootId, result.timestampMillis)
                 } else {
                     prefsRepo.saveAppliedState(
@@ -424,7 +457,8 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
                         subId = result.subscriptionId,
                         bootId = bootId,
                         method = result.methodUsed.name,
-                        timestampMillis = result.timestampMillis
+                        timestampMillis = result.timestampMillis,
+                        customCarrierName = carrierName
                     )
                 }
                 _snackbarEvents.tryEmit(result.message)

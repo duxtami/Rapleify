@@ -6,6 +6,7 @@ Features:
 - Hide only the "+" in 5G+ / 5G++ (keeps 5G and signal bars intact)
 - Strict 5G mode (show 5G only on an active NR cell)
 - Per-SIM CarrierConfig controls (SIM 1, SIM 2, or both)
+- Custom carrier name override per SIM (inspired by nullbytepl/CarrierVanityName)
 - Hide 4G+ / LTE+ plus symbol and hide RAT badge when mobile data is off
 - 17 status bar icon toggles via icon_blacklist (VoLTE, VoWiFi, VoNR, Wi-Fi, Mobile, Clock, Battery, Bluetooth, Alarm, NFC, VPN, Auto-rotate, Hotspot, Data Saver, Headset, Cast, DND)
 - System font weight (Normal / Medium / Bold) and text scale (0.85x - 1.3x)

@@ -145,7 +145,8 @@ object ShizukuShellBridge {
         modeKey: String,
         hideLtePlus: Boolean,
         hideDataRatWhenOff: Boolean,
-        clearFirst: Boolean = false
+        clearFirst: Boolean = false,
+        customCarrierName: String = ""
     ): ShellExecResult {
         val safeAction = when (action) {
             RapleifyBrokerInstrumentation.ACTION_RESTORE,
@@ -156,6 +157,15 @@ object ShizukuShellBridge {
             ?: NetworkMode.ORIGINAL.key
         val safeSubIds = subIdsCsv.filter { it.isDigit() || it == ',' || it == '-' }
             .ifBlank { "-1" }
+        val cleanName = customCarrierName.trim().take(CarrierConfigKeys.MAX_CARRIER_NAME_LENGTH)
+        val carrierNameB64 = if (cleanName.isNotEmpty()) {
+            android.util.Base64.encodeToString(
+                cleanName.toByteArray(Charsets.UTF_8),
+                android.util.Base64.NO_WRAP or android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING
+            )
+        } else {
+            ""
+        }
 
         val pkg = BuildConfig.APPLICATION_ID
         val script = buildString {
@@ -169,6 +179,9 @@ object ShizukuShellBridge {
             append("-e ").append(RapleifyBrokerInstrumentation.ARG_HIDE_LTE_PLUS).append(' ').append(hideLtePlus).append(' ')
             append("-e ").append(RapleifyBrokerInstrumentation.ARG_HIDE_DATA_RAT_OFF).append(' ').append(hideDataRatWhenOff).append(' ')
             append("-e ").append(RapleifyBrokerInstrumentation.ARG_CLEAR_FIRST).append(' ').append(clearFirst).append(' ')
+            if (carrierNameB64.isNotEmpty()) {
+                append("-e ").append(RapleifyBrokerInstrumentation.ARG_CARRIER_NAME_B64).append(' ').append(carrierNameB64).append(' ')
+            }
             append(pkg).append("/.carrier.RapleifyBrokerInstrumentation ")
             append("> ").append(BROKER_LOG_PATH).append(" 2>&1; ")
             append("RC=\$?; ")
@@ -198,7 +211,8 @@ object ShizukuShellBridge {
         mode: NetworkMode,
         hideLtePlus: Boolean,
         hideDataRatWhenOff: Boolean,
-        clearFirst: Boolean = false
+        clearFirst: Boolean = false,
+        customCarrierName: String = ""
     ): Pair<Boolean, Triple<String, String, Boolean>> {
         return try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -212,9 +226,9 @@ object ShizukuShellBridge {
                 ?: return false to Triple("Failed to wrap ICarrierConfigLoader proxy.", "", false)
 
             val spec = if (isRestore) {
-                CarrierConfigKeys.buildSpec(NetworkMode.ORIGINAL, false, false)
+                CarrierConfigKeys.buildSpec(NetworkMode.ORIGINAL, false, false, "")
             } else {
-                CarrierConfigKeys.buildSpec(mode, hideLtePlus, hideDataRatWhenOff)
+                CarrierConfigKeys.buildSpec(mode, hideLtePlus, hideDataRatWhenOff, customCarrierName)
             }
             val bundle = spec.toPersistableBundle()
 

@@ -163,6 +163,8 @@ fun RapleifyApp(
                     onApplyMode = viewModel::applyNetworkMode,
                     onToggleHideLtePlus = viewModel::toggleHideLtePlus,
                     onToggleHideDataRatWhenOff = viewModel::toggleHideDataRatWhenOff,
+                    onApplyCarrierName = viewModel::applyCarrierName,
+                    onResetCarrierName = viewModel::resetCarrierName,
                     onToggleStatusBarIcon = viewModel::toggleStatusBarIcon,
                     onShowAllIcons = viewModel::showAllStatusBarIcons,
                     onToggleBatteryPercent = viewModel::toggleBatteryPercent,

@@ -114,13 +114,14 @@ jobs:
           *(If you were on an older debug-signed test build, uninstall it once before installing this release.)*
 
           ### What's included
+          - **New:** Custom carrier provider name override (per-SIM) — credit to [\`nullbytepl/CarrierVanityName\`](https://github.com/nullbytepl/CarrierVanityName) for the OG idea
           - Hide only the \`+\` in \`5G+\` / \`5G++\` (keeps \`5G\` and signal bars untouched)
           - Tested working on **Nothing Phone (2a) Plus (Nothing OS 4.1, Android 16)** including proprietary \`nt_*\` rules
           - Shizuku Shell Bridge (\`Shizuku.newProcess()\`) + Android 16 \`UiAutomation\` broker path
           - Per-SIM controls (\`SIM 1\`, \`SIM 2\`, \`Both\`)
           - Real status bar controls: 17 \`icon_blacklist\` toggles, system font weight & scale, battery %, clock seconds
-          - Minimal monochrome OLED UI, zero outlines, zero dividers, new solid-black \`5G\` icon
-          - Direct link to source code in Settings (\`github.com/duxtami/Rapleify\`)
+          - Minimal monochrome OLED UI, zero outlines, zero dividers, solid-black \`5G\` icon
+          - Direct link to source code and credits in Settings (\`github.com/duxtami/Rapleify\`)
 
           ### Verification
           \`\`\`

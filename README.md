@@ -24,6 +24,7 @@ Built by **Duxtami** · Package: `com.duxtami.rapleify` · Android 9–16+
 - **Hide only the `+` in `5G+` / `5G++`** — shows plain `5G` while keeping signal bars and speeds untouched.
 - **Strict 5G mode** — show `5G` only when actually connected to an NR cell.
 - **Per-SIM controls** — apply to SIM 1, SIM 2, or both SIMs at once.
+- **Custom carrier name (per-SIM)** — override the carrier provider label shown on the lock screen and quick settings shade (inspired by [CarrierVanityName](https://github.com/nullbytepl/CarrierVanityName)).
 - **Extra carrier toggles** — hide `4G+`/`LTE+` plus symbol and hide the RAT badge when mobile data is off.
 - **Status bar icon toggles** — hide or show VoLTE, VoWiFi, VoNR, Wi-Fi, Mobile, Clock, Battery, Bluetooth, Alarm, NFC, VPN, Auto-rotate, Hotspot, Data Saver, Headset, Cast, and DND using Android's `icon_blacklist`. Existing tokens from your ROM are preserved.
 - **Text size & weight** — adjust system font weight (`Normal` / `Medium` / `Bold`) and scale (`0.85×`–`1.3×`), plus battery percentage and clock seconds.
@@ -93,6 +94,7 @@ Release builds fall back to your local debug keystore automatically if `RELEASE_
 
 - [Shizuku API](https://github.com/RikkaApps/Shizuku-API) — Apache 2.0
 - [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) — Apache 2.0
+- [CarrierVanityName](https://github.com/nullbytepl/CarrierVanityName) by `nullbytepl` — inspiration for the custom carrier name override feature
 - Jetpack Compose, Material 3, Navigation & DataStore — Apache 2.0
 - Google Sans Flex — SIL Open Font License 1.1
 

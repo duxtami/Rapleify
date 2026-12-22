@@ -71,6 +71,7 @@ data class RapleifyPreferences(
     val desiredMode: NetworkMode = NetworkMode.ORIGINAL,
     val hideLtePlus: Boolean = false,
     val hideDataRatWhenOff: Boolean = false,
+    val customCarrierName: String = "",
     val selectedSubId: Int = -1,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val lastAppliedBootId: String = "",

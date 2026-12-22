@@ -190,7 +190,8 @@ fun SettingsScreen(
                         text = "• Shizuku API (Apache 2.0)\n" +
                             "• HiddenApiBypass (Apache 2.0)\n" +
                             "• Compose, Material 3 & DataStore (Apache 2.0)\n" +
-                            "• Google Sans Flex (SIL OFL 1.1)",
+                            "• Google Sans Flex (SIL OFL 1.1)\n" +
+                            "• CarrierVanityName (nullbytepl) — custom carrier name inspiration",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

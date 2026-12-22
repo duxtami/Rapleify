@@ -141,4 +141,36 @@ class CarrierConfigKeysTest {
         assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("mtk_imsi_prefix_string"))
         assertFalse(CarrierConfigKeys.isSafeDiagnosticKey("lte_rsrp_thresholds_int_array"))
     }
+
+    @Test
+    fun customCarrierNameOverridesOnlyCarrierNameKeysWhenOriginal() {
+        val spec = CarrierConfigKeys.buildSpec(
+            mode = NetworkMode.ORIGINAL,
+            customCarrierName = "  Rapleify 5G  "
+        )
+        assertFalse(spec.isRestore)
+        assertEquals(true, spec.booleans[CarrierConfigKeys.KEY_CARRIER_NAME_OVERRIDE])
+        assertEquals("Rapleify 5G", spec.strings[CarrierConfigKeys.KEY_CARRIER_NAME])
+        assertFalse(spec.strings.containsKey(CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION))
+        assertTrue(spec.allKeys().none { it in CarrierConfigKeys.FORBIDDEN_SIGNAL_BAR_KEYS })
+    }
+
+    @Test
+    fun blankCarrierNameFallsBackToRestoreAndLongNameIsCapped() {
+        val blankSpec = CarrierConfigKeys.buildSpec(
+            mode = NetworkMode.ORIGINAL,
+            customCarrierName = "   "
+        )
+        assertTrue(blankSpec.isRestore)
+
+        val longName = "A".repeat(80)
+        val cappedSpec = CarrierConfigKeys.buildSpec(
+            mode = NetworkMode.HIDE_PLUS,
+            customCarrierName = longName
+        )
+        assertFalse(cappedSpec.isRestore)
+        assertEquals(CarrierConfigKeys.MAX_CARRIER_NAME_LENGTH, cappedSpec.strings[CarrierConfigKeys.KEY_CARRIER_NAME]?.length)
+        assertEquals(true, cappedSpec.booleans[CarrierConfigKeys.KEY_CARRIER_NAME_OVERRIDE])
+        assertEquals(CarrierConfigKeys.VALUE_5G_ICON_CONFIG_HIDE_PLUS, cappedSpec.strings[CarrierConfigKeys.KEY_5G_ICON_CONFIGURATION])
+    }
 }

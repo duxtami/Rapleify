@@ -23,6 +23,7 @@ class PreferencesRepository(private val context: Context) {
         val DESIRED_MODE = stringPreferencesKey("desired_mode")
         val HIDE_LTE_PLUS = booleanPreferencesKey("hide_lte_plus")
         val HIDE_DATA_RAT_WHEN_OFF = booleanPreferencesKey("hide_data_rat_when_off")
+        val CUSTOM_CARRIER_NAME = stringPreferencesKey("custom_carrier_name")
         val SELECTED_SUB_ID = intPreferencesKey("selected_sub_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val LAST_APPLIED_BOOT_ID = stringPreferencesKey("last_applied_boot_id")
@@ -38,6 +39,7 @@ class PreferencesRepository(private val context: Context) {
             desiredMode = NetworkMode.fromKey(prefs[Keys.DESIRED_MODE]),
             hideLtePlus = prefs[Keys.HIDE_LTE_PLUS] ?: false,
             hideDataRatWhenOff = prefs[Keys.HIDE_DATA_RAT_WHEN_OFF] ?: false,
+            customCarrierName = prefs[Keys.CUSTOM_CARRIER_NAME] ?: "",
             selectedSubId = prefs[Keys.SELECTED_SUB_ID] ?: -1,
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
             lastAppliedBootId = prefs[Keys.LAST_APPLIED_BOOT_ID] ?: "",
@@ -61,6 +63,7 @@ class PreferencesRepository(private val context: Context) {
         mode: NetworkMode,
         hideLtePlus: Boolean,
         hideDataRatWhenOff: Boolean,
+        customCarrierName: String,
         subId: Int,
         bootId: String,
         method: String,
@@ -70,6 +73,7 @@ class PreferencesRepository(private val context: Context) {
             it[Keys.DESIRED_MODE] = mode.key
             it[Keys.HIDE_LTE_PLUS] = hideLtePlus
             it[Keys.HIDE_DATA_RAT_WHEN_OFF] = hideDataRatWhenOff
+            it[Keys.CUSTOM_CARRIER_NAME] = customCarrierName.trim().take(48)
             it[Keys.LAST_APPLIED_MODE] = mode.key
             it[Keys.LAST_APPLIED_SUB_ID] = subId
             it[Keys.LAST_APPLIED_BOOT_ID] = bootId
@@ -83,6 +87,7 @@ class PreferencesRepository(private val context: Context) {
             it[Keys.DESIRED_MODE] = NetworkMode.ORIGINAL.key
             it[Keys.HIDE_LTE_PLUS] = false
             it[Keys.HIDE_DATA_RAT_WHEN_OFF] = false
+            it[Keys.CUSTOM_CARRIER_NAME] = ""
             it[Keys.LAST_APPLIED_MODE] = NetworkMode.ORIGINAL.key
             it[Keys.LAST_APPLIED_BOOT_ID] = bootId
             it[Keys.LAST_APPLIED_METHOD] = "restored"

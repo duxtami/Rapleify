@@ -12,6 +12,13 @@ import com.duxtami.rapleify.shizuku.ShizukuShellBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+data class PendingBrokerResult(
+    val result: ApplyResult,
+    val hideLtePlus: Boolean,
+    val hideDataRatWhenOff: Boolean,
+    val customCarrierName: String
+)
+
 /**
  * Orchestrates safe, non-persistent CarrierConfig modifications through Shizuku.
  *
@@ -32,7 +39,8 @@ class CarrierConfigEngine(
         hideLtePlus: Boolean,
         hideDataRatWhenOff: Boolean,
         compatibility: DeviceCompatibility,
-        clearFirst: Boolean = false
+        clearFirst: Boolean = false,
+        customCarrierName: String = ""
     ): ApplyResult = withContext(Dispatchers.IO) {
         if (!mode.isSupportedViaShizuku) {
             return@withContext ApplyResult(
@@ -70,7 +78,8 @@ class CarrierConfigEngine(
             )
         }
 
-        val isRestore = mode == NetworkMode.ORIGINAL && !hideLtePlus && !hideDataRatWhenOff
+        val cleanName = customCarrierName.trim().take(CarrierConfigKeys.MAX_CARRIER_NAME_LENGTH)
+        val isRestore = mode == NetworkMode.ORIGINAL && !hideLtePlus && !hideDataRatWhenOff && cleanName.isEmpty()
         val brokerAction = if (isRestore) {
             RapleifyBrokerInstrumentation.ACTION_RESTORE
         } else {
@@ -85,7 +94,8 @@ class CarrierConfigEngine(
                 mode = mode,
                 hideLtePlus = hideLtePlus,
                 hideDataRatWhenOff = hideDataRatWhenOff,
-                clearFirst = clearFirst
+                clearFirst = clearFirst,
+                customCarrierName = cleanName
             )
             if (ok) {
                 return@withContext ApplyResult(
@@ -102,11 +112,17 @@ class CarrierConfigEngine(
 
         // Persist pending metadata BEFORE either UserService or ShellBridge invokes `am instrument`,
         // because `am instrument` force-stops this process mid-call.
-        persistPendingBrokerMeta(resolvedSubIds.first(), mode, hideLtePlus, hideDataRatWhenOff)
+        persistPendingBrokerMeta(
+            primarySubId = resolvedSubIds.first(),
+            mode = mode,
+            hideLtePlus = hideLtePlus,
+            hideDataRatWhenOff = hideDataRatWhenOff,
+            customCarrierName = cleanName
+        )
 
-        // Use UserService for single-SIM only if already bound (or briefly wait if ShellBridge isn't ready).
-        // This avoids wasting 1.2s triggering ServiceStarter's LoadedApk NPE on Android 16 / MediaTek.
-        val service = if (resolvedSubIds.size == 1) {
+        // Use UserService for single-SIM only if already bound and no custom carrier name is set
+        // (avoids changing the AIDL signature and avoids triggering ServiceStarter's LoadedApk NPE).
+        val service = if (resolvedSubIds.size == 1 && cleanName.isEmpty() && !clearFirst) {
             shizukuManager.getBoundUserService()
                 ?: if (!shizukuManager.isShellBridgeReady()) shizukuManager.awaitUserService(timeoutMs = 1_200L) else null
         } else {
@@ -142,7 +158,8 @@ class CarrierConfigEngine(
                 mode = mode,
                 hideLtePlus = hideLtePlus,
                 hideDataRatWhenOff = hideDataRatWhenOff,
-                clearFirst = clearFirst
+                clearFirst = clearFirst,
+                customCarrierName = cleanName
             )
             return@withContext ApplyResult(
                 success = ok,
@@ -161,7 +178,8 @@ class CarrierConfigEngine(
             modeKey = mode.key,
             hideLtePlus = hideLtePlus,
             hideDataRatWhenOff = hideDataRatWhenOff,
-            clearFirst = clearFirst
+            clearFirst = clearFirst,
+            customCarrierName = cleanName
         )
 
         if (launch.exitCode != 0) {
@@ -192,7 +210,8 @@ class CarrierConfigEngine(
         primarySubId: Int,
         mode: NetworkMode,
         hideLtePlus: Boolean,
-        hideDataRatWhenOff: Boolean
+        hideDataRatWhenOff: Boolean,
+        customCarrierName: String
     ) {
         context.getSharedPreferences(RapleifyBrokerInstrumentation.PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -202,6 +221,7 @@ class CarrierConfigEngine(
             .putString(RapleifyBrokerInstrumentation.RES_MODE, mode.key)
             .putBoolean("pending_hide_lte_plus", hideLtePlus)
             .putBoolean("pending_hide_data_off", hideDataRatWhenOff)
+            .putString("pending_carrier_name", customCarrierName)
             .putLong(RapleifyBrokerInstrumentation.KEY_TS, System.currentTimeMillis())
             .commit()
     }
@@ -293,7 +313,7 @@ class CarrierConfigEngine(
      * the raw log from `/data/local/tmp/rapleify_broker.log` if `am instrument` failed before
      * reaching `onStart()`.
      */
-    suspend fun consumePendingBrokerResult(): Triple<ApplyResult, Boolean, Boolean>? =
+    suspend fun consumePendingBrokerResult(): PendingBrokerResult? =
         withContext(Dispatchers.IO) {
             val prefs = context.getSharedPreferences(
                 RapleifyBrokerInstrumentation.PREFS_NAME,
@@ -314,6 +334,7 @@ class CarrierConfigEngine(
                 val ts = prefs.getLong(RapleifyBrokerInstrumentation.KEY_TS, System.currentTimeMillis())
                 val hideLte = prefs.getBoolean("pending_hide_lte_plus", false)
                 val hideOff = prefs.getBoolean("pending_hide_data_off", false)
+                val carrierName = prefs.getString("pending_carrier_name", "").orEmpty()
 
                 prefs.edit()
                     .putBoolean(RapleifyBrokerInstrumentation.KEY_HAS_PENDING, false)
@@ -331,7 +352,7 @@ class CarrierConfigEngine(
                     verifiedSuppression = if (mode == NetworkMode.ORIGINAL) null else suppressed,
                     timestampMillis = ts
                 )
-                return@withContext Triple(res, hideLte, hideOff)
+                return@withContext PendingBrokerResult(res, hideLte, hideOff, carrierName)
             }
 
             if (awaiting && shizukuManager.isBinderAuthorized()) {
@@ -341,9 +362,10 @@ class CarrierConfigEngine(
                     val mode = NetworkMode.fromKey(prefs.getString(RapleifyBrokerInstrumentation.RES_MODE, null))
                     val hideLte = prefs.getBoolean("pending_hide_lte_plus", false)
                     val hideOff = prefs.getBoolean("pending_hide_data_off", false)
+                    val carrierName = prefs.getString("pending_carrier_name", "").orEmpty()
                     prefs.edit().putBoolean(RapleifyBrokerInstrumentation.KEY_AWAITING_BROKER, false).apply()
                     val parsed = parseBrokerOutput(log, subId, mode)
-                    return@withContext Triple(parsed, hideLte, hideOff)
+                    return@withContext PendingBrokerResult(parsed, hideLte, hideOff, carrierName)
                 }
             }
 

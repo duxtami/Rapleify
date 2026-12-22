@@ -1,0 +1,3 @@
+- Added custom carrier provider name override (per-SIM) using in-memory CarrierConfig keys (carrier_name_override_bool / carrier_name_string)
+- Credit to nullbytepl/CarrierVanityName for the original carrier name override idea
+- Added Base64-safe shell transport for custom names containing spaces or special characters

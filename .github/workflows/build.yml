@@ -119,7 +119,7 @@ jobs:
           - Shizuku Shell Bridge (\`Shizuku.newProcess()\`) + Android 16 \`UiAutomation\` broker path
           - Per-SIM controls (\`SIM 1\`, \`SIM 2\`, \`Both\`)
           - Real status bar controls: 17 \`icon_blacklist\` toggles, system font weight & scale, battery %, clock seconds
-          - Minimal monochrome OLED UI (Stepsy-inspired), zero outlines, zero dividers, new solid-black \`5G\` icon
+          - Minimal monochrome OLED UI, zero outlines, zero dividers, new solid-black \`5G\` icon
 
           ### Checksum
           \`\`\`

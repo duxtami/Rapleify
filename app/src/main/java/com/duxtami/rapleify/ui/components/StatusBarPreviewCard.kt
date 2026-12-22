@@ -83,8 +83,8 @@ fun StatusBarPreviewCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -94,16 +94,18 @@ fun StatusBarPreviewCard(
             ) {
                 Text(
                     text = "STATUS BAR READOUT",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    letterSpacing = 1.0.sp
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 1.4.sp
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Surface(
                     shape = CircleShape,
                     color = if (appliedMode != NetworkMode.ORIGINAL) {
                         semantics.successContainer
                     } else {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
+                        MaterialTheme.colorScheme.surfaceContainerHigh
                     }
                 ) {
                     Text(
@@ -121,11 +123,11 @@ fun StatusBarPreviewCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Authentic Android status bar capsule
+            // Crisp monochrome Android status bar capsule
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF0A0D10)
+                color = Color(0xFF000000)
             ) {
                 Row(
                     modifier = Modifier
@@ -136,19 +138,19 @@ fun StatusBarPreviewCard(
                 ) {
                     Text(
                         text = clockLabel,
-                        color = Color(0xFFF3F6F9),
+                        color = Color(0xFFF0F0F0),
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.5.sp
                         )
                     )
 
-                    // Subtle camera cutout dot (Nothing OS / modern Android aesthetic)
+                    // Subtle camera cutout dot
                     Box(
                         modifier = Modifier
                             .size(10.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF1D242B))
+                            .background(Color(0xFF1A1A1A))
                     )
 
                     Row(
@@ -163,9 +165,9 @@ fun StatusBarPreviewCard(
                             Text(
                                 text = badge,
                                 color = if (appliedMode != NetworkMode.ORIGINAL) {
-                                    Color(0xFF6EE7D5)
+                                    Color(0xFF9CC596)
                                 } else {
-                                    Color(0xFFF3F6F9)
+                                    Color(0xFFF0F0F0)
                                 },
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontSize = 13.sp,
@@ -177,15 +179,15 @@ fun StatusBarPreviewCard(
 
                         SignalBarsGlyph(
                             level = barLevel,
-                            activeColor = Color(0xFFF3F6F9),
-                            inactiveColor = Color(0xFF47515B)
+                            activeColor = Color(0xFFF0F0F0),
+                            inactiveColor = Color(0xFF3E3E3E)
                         )
 
                         if (liveNetwork.isOnWifi) {
                             Icon(
                                 imageVector = Icons.Rounded.Wifi,
                                 contentDescription = "Wi-Fi active",
-                                tint = Color(0xFFF3F6F9),
+                                tint = Color(0xFFF0F0F0),
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -193,7 +195,7 @@ fun StatusBarPreviewCard(
                         Icon(
                             imageVector = Icons.Rounded.BatteryFull,
                             contentDescription = "Battery",
-                            tint = Color(0xFFF3F6F9),
+                            tint = Color(0xFFF0F0F0),
                             modifier = Modifier.size(17.dp)
                         )
                     }

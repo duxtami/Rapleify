@@ -15,11 +15,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Verified
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,6 +31,7 @@ import com.duxtami.rapleify.ui.components.ExpressiveCard
 import com.duxtami.rapleify.ui.components.ExpressiveToggleRow
 import com.duxtami.rapleify.ui.components.RapleifyBrandMark
 import com.duxtami.rapleify.ui.components.SectionHeader
+import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
@@ -63,34 +62,31 @@ fun AboutScreen(
             }
         }
 
-        // Identity Card
+        // Identity & metadata segmented container (zero dividers, zero outlines)
         item {
-            ExpressiveCard(shape = RoundedCornerShape(28.dp)) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    RapleifyBrandMark(size = 76.dp)
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = "Rapleify",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                    Spacer(modifier = Modifier.height(12.dp))
-                    InfoPair("Developer", "Duxtami")
-                    Spacer(modifier = Modifier.height(6.dp))
-                    InfoPair("Package", BuildConfig.APPLICATION_ID)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    InfoPair("Typeface", "Google Sans Flex (OFL 1.1)")
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                ExpressiveCard(shape = groupItemShape(0, 4)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        RapleifyBrandMark(size = 76.dp)
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Text(
+                            text = "Rapleify",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
+                InfoSegmentRow("Developer", "Duxtami", shape = groupItemShape(1, 4))
+                InfoSegmentRow("Package", BuildConfig.APPLICATION_ID, shape = groupItemShape(2, 4))
+                InfoSegmentRow("Typeface", "Google Sans Flex (OFL 1.1)", shape = groupItemShape(3, 4))
             }
         }
 
@@ -105,27 +101,17 @@ fun AboutScreen(
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        ThemeMode.entries.forEachIndexed { index, mode ->
-                            SegmentedButton(
-                                selected = state.prefs.themeMode == mode,
-                                onClick = { onSetThemeMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
-                                label = {
-                                    Text(
-                                        text = mode.label,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        maxLines = 1
-                                    )
-                                }
-                            )
-                        }
-                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    StepsySegmentedPillRow(
+                        options = ThemeMode.entries.toList(),
+                        selectedOption = state.prefs.themeMode,
+                        labelProvider = { it.label },
+                        onSelect = onSetThemeMode
+                    )
                 }
                 ExpressiveToggleRow(
-                    title = "Material You dynamic color",
-                    subtitle = "Pull accent palette from wallpaper on Android 12+",
+                    title = "Wallpaper dynamic color",
+                    subtitle = "Optional — off by default for pure monochrome styling",
                     checked = state.prefs.dynamicColor,
                     icon = Icons.Rounded.Palette,
                     shape = groupItemShape(1, 2),
@@ -151,10 +137,10 @@ fun AboutScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        androidx.compose.material3.Icon(
+                        Icon(
                             imageVector = Icons.Rounded.Code,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Open-source libraries",
@@ -178,21 +164,33 @@ fun AboutScreen(
 }
 
 @Composable
-private fun InfoPair(label: String, value: String) {
-    Row(
+private fun InfoSegmentRow(
+    label: String,
+    value: String,
+    shape: androidx.compose.ui.graphics.Shape
+) {
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.onSurface
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
     }
 }

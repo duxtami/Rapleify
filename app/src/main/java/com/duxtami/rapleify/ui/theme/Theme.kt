@@ -30,7 +30,9 @@ data class SemanticColors(
     val warning: Color,
     val warningContainer: Color,
     val danger: Color,
-    val dangerContainer: Color
+    val dangerContainer: Color,
+    val info: Color,
+    val infoContainer: Color
 )
 
 private val LightSemantic = SemanticColors(
@@ -39,7 +41,9 @@ private val LightSemantic = SemanticColors(
     warning = StatusAmberLight,
     warningContainer = StatusAmberContainerLight,
     danger = StatusRedLight,
-    dangerContainer = StatusRedContainerLight
+    dangerContainer = StatusRedContainerLight,
+    info = InfoBlueLight,
+    infoContainer = InfoBlueContainerLight
 )
 
 private val DarkSemantic = SemanticColors(
@@ -48,24 +52,26 @@ private val DarkSemantic = SemanticColors(
     warning = StatusAmberDark,
     warningContainer = StatusAmberContainerDark,
     danger = StatusRedDark,
-    dangerContainer = StatusRedContainerDark
+    dangerContainer = StatusRedContainerDark,
+    info = InfoBlueDark,
+    infoContainer = InfoBlueContainerDark
 )
 
-val LocalSemanticColors = staticCompositionLocalOf { LightSemantic }
+val LocalSemanticColors = staticCompositionLocalOf { DarkSemantic }
 
 private val LightColors = lightColorScheme(
-    primary = TealPrimaryLight,
-    onPrimary = OnTealPrimaryLight,
-    primaryContainer = TealContainerLight,
-    onPrimaryContainer = OnTealContainerLight,
-    secondary = SlateSecondaryLight,
-    onSecondary = OnSlateSecondaryLight,
-    secondaryContainer = SlateContainerLight,
-    onSecondaryContainer = OnSlateContainerLight,
-    tertiary = SkyTertiaryLight,
-    onTertiary = OnSkyTertiaryLight,
-    tertiaryContainer = SkyContainerLight,
-    onTertiaryContainer = OnSkyContainerLight,
+    primary = InkPrimaryLight,
+    onPrimary = OnInkPrimaryLight,
+    primaryContainer = InkContainerLight,
+    onPrimaryContainer = OnInkContainerLight,
+    secondary = MutedSecondaryLight,
+    onSecondary = OnMutedSecondaryLight,
+    secondaryContainer = InfoBlueContainerLight,
+    onSecondaryContainer = InfoBlueLight,
+    tertiary = InfoBlueLight,
+    onTertiary = OnInkPrimaryLight,
+    tertiaryContainer = InfoBlueContainerLight,
+    onTertiaryContainer = InfoBlueLight,
     background = SurfaceLight,
     onBackground = OnSurfaceLight,
     surface = SurfaceLight,
@@ -77,23 +83,23 @@ private val LightColors = lightColorScheme(
     surfaceContainer = SurfaceContainerLight,
     surfaceContainerHigh = SurfaceContainerHighLight,
     surfaceContainerHighest = SurfaceContainerHighestLight,
-    outline = OutlineLight,
-    outlineVariant = OutlineVariantLight
+    outline = TransparentOutline,
+    outlineVariant = TransparentOutline
 )
 
 private val DarkColors = darkColorScheme(
-    primary = TealPrimaryDark,
-    onPrimary = OnTealPrimaryDark,
-    primaryContainer = TealContainerDark,
-    onPrimaryContainer = OnTealContainerDark,
-    secondary = SlateSecondaryDark,
-    onSecondary = OnSlateSecondaryDark,
-    secondaryContainer = SlateContainerDark,
-    onSecondaryContainer = OnSlateContainerDark,
-    tertiary = SkyTertiaryDark,
-    onTertiary = OnSkyTertiaryDark,
-    tertiaryContainer = SkyContainerDark,
-    onTertiaryContainer = OnSkyContainerDark,
+    primary = InkPrimaryDark,
+    onPrimary = OnInkPrimaryDark,
+    primaryContainer = InkContainerDark,
+    onPrimaryContainer = OnInkContainerDark,
+    secondary = MutedSecondaryDark,
+    onSecondary = OnMutedSecondaryDark,
+    secondaryContainer = InfoBlueContainerDark,
+    onSecondaryContainer = InfoBlueDark,
+    tertiary = InfoBlueDark,
+    onTertiary = OnInkPrimaryDark,
+    tertiaryContainer = InfoBlueContainerDark,
+    onTertiaryContainer = InfoBlueDark,
     background = SurfaceDark,
     onBackground = OnSurfaceDark,
     surface = SurfaceDark,
@@ -105,8 +111,8 @@ private val DarkColors = darkColorScheme(
     surfaceContainer = SurfaceContainerDark,
     surfaceContainerHigh = SurfaceContainerHighDark,
     surfaceContainerHighest = SurfaceContainerHighestDark,
-    outline = OutlineDark,
-    outlineVariant = OutlineVariantDark
+    outline = TransparentOutline,
+    outlineVariant = TransparentOutline
 )
 
 private val ExpressiveShapes = Shapes(
@@ -120,17 +126,19 @@ private val ExpressiveShapes = Shapes(
 private fun ColorScheme.toAmoled(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerLow = Color(0xFF0A0C0E),
-    surfaceContainer = Color(0xFF101316),
-    surfaceContainerHigh = Color(0xFF171B20),
-    surfaceContainerHighest = Color(0xFF21262D)
+    surfaceContainerLowest = Color(0xFF050505),
+    surfaceContainerLow = Color(0xFF0C0C0C),
+    surfaceContainer = Color(0xFF121212),
+    surfaceContainerHigh = Color(0xFF191919),
+    surfaceContainerHighest = Color(0xFF232323),
+    outline = TransparentOutline,
+    outlineVariant = TransparentOutline
 )
 
 @Composable
 fun RapleifyTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -148,7 +156,8 @@ fun RapleifyTheme(
         }
         darkTheme -> DarkColors
         else -> LightColors
-    }
+    }.copy(outline = TransparentOutline, outlineVariant = TransparentOutline)
+
     val colorScheme = if (darkTheme && amoled) baseScheme.toAmoled() else baseScheme
     val semantics = if (darkTheme) DarkSemantic else LightSemantic
 

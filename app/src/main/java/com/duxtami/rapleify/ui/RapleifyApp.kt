@@ -91,7 +91,7 @@ fun RapleifyApp(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                containerColor = MaterialTheme.colorScheme.background,
                 tonalElevation = 0.dp
             ) {
                 RapleifyDestination.entries.forEach { dest ->
@@ -99,6 +99,13 @@ fun RapleifyApp(
                     NavigationBarItem(
                         selected = selected,
                         onClick = { navigateTo(dest) },
+                        colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                            indicatorColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ),
                         icon = {
                             Icon(
                                 imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,

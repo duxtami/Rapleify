@@ -35,12 +35,12 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -183,7 +183,7 @@ fun ShizukuScreen(
                             color = when {
                                 readyState?.userServiceBound == true || readyState?.shellBridgeReady == true ->
                                     semantics.success
-                                else -> MaterialTheme.colorScheme.outline
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
                             }
                         )
                     }
@@ -229,16 +229,24 @@ fun ShizukuScreen(
                             FilledTonalButton(
                                 onClick = onReconnect,
                                 modifier = Modifier.weight(1f),
-                                shape = CircleShape
+                                shape = CircleShape,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
                             ) {
                                 Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Reconnect")
                             }
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = onOpenShizuku,
                                 modifier = Modifier.weight(1f),
-                                shape = CircleShape
+                                shape = CircleShape,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
                             ) {
                                 Text("Open Shizuku")
                             }
@@ -257,10 +265,14 @@ fun ShizukuScreen(
                             ) {
                                 Text("Open Shizuku")
                             }
-                            OutlinedButton(
+                            FilledTonalButton(
                                 onClick = onRefresh,
                                 modifier = Modifier.weight(1f),
-                                shape = CircleShape
+                                shape = CircleShape,
+                                colors = ButtonDefaults.filledTonalButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = MaterialTheme.colorScheme.onSurface
+                                )
                             ) {
                                 Text("Refresh")
                             }
@@ -356,7 +368,11 @@ fun ShizukuScreen(
                     onClick = onCollectDiagnostics,
                     enabled = state.shizukuState is ShizukuState.Ready && !state.isCollectingDiagnostics,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = CircleShape
+                    shape = CircleShape,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
                 ) {
                     if (state.isCollectingDiagnostics) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -555,7 +571,7 @@ private fun CheckRow(label: String, ok: Boolean) {
         Text(
             text = if (ok) "Yes" else "No",
             style = MaterialTheme.typography.labelLarge,
-            color = if (ok) semantics.success else MaterialTheme.colorScheme.outline
+            color = if (ok) semantics.success else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

@@ -33,14 +33,12 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.SimCard
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,6 +62,7 @@ import com.duxtami.rapleify.ui.components.ExpressiveToggleRow
 import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.StatusBarPreviewCard
 import com.duxtami.rapleify.ui.components.StatusPill
+import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
@@ -116,30 +115,26 @@ fun CustomizeScreen(
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(title = "Target SIM")
-                    val totalOptions = state.simSlots.size + 1
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        state.simSlots.forEachIndexed { index, slot ->
-                            SegmentedButton(
-                                selected = !state.isAllSimsSelected && state.activeSubId == slot.subscriptionId,
-                                onClick = { onSelectSubId(slot.subscriptionId) },
-                                shape = SegmentedButtonDefaults.itemShape(index, totalOptions),
-                                label = {
-                                    Text(
-                                        text = "SIM ${slot.slotIndex + 1} · ${slot.carrierName.take(8)}",
-                                        maxLines = 1
-                                    )
-                                }
-                            )
-                        }
-                        SegmentedButton(
-                            selected = state.isAllSimsSelected,
-                            onClick = { onSelectSubId(com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL) },
-                            shape = SegmentedButtonDefaults.itemShape(state.simSlots.size, totalOptions),
-                            label = {
-                                Text(text = "Both SIMs", maxLines = 1)
-                            }
-                        )
+                    val simOptions = state.simSlots.map { it.subscriptionId } + com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL
+                    val selectedKey = if (state.isAllSimsSelected) {
+                        com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL
+                    } else {
+                        state.activeSubId
                     }
+                    StepsySegmentedPillRow(
+                        options = simOptions,
+                        selectedOption = selectedKey,
+                        labelProvider = { id ->
+                            if (id == com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL) {
+                                "Both SIMs"
+                            } else {
+                                val slot = state.simSlots.firstOrNull { it.subscriptionId == id }
+                                if (slot != null) "SIM ${slot.slotIndex + 1} · ${slot.carrierName.take(8)}" else "SIM"
+                            }
+                        },
+                        onSelect = onSelectSubId,
+                        trackColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    )
                 }
             }
         }
@@ -349,7 +344,11 @@ fun CustomizeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
-                shape = CircleShape
+                shape = CircleShape,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
             ) {
                 Icon(imageVector = Icons.Rounded.Restore, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -376,7 +375,7 @@ private fun ModeOptionRow(
     val bg by animateColorAsState(
         targetValue = when {
             !mode.isSupportedViaShizuku -> MaterialTheme.colorScheme.surfaceContainerLow
-            selected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f)
+            selected -> MaterialTheme.colorScheme.surfaceContainerHigh
             else -> MaterialTheme.colorScheme.surfaceContainerLow
         },
         label = "modeRowBg"
@@ -402,7 +401,7 @@ private fun ModeOptionRow(
             // Live miniature badge example: e.g. "5G+" / "5G" / "Hidden"
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = if (mode.isSupportedViaShizuku) Color(0xFF0A0D10) else semantics.warningContainer,
+                color = if (mode.isSupportedViaShizuku) Color(0xFF000000) else semantics.warningContainer,
                 modifier = Modifier.width(66.dp)
             ) {
                 Box(
@@ -412,7 +411,7 @@ private fun ModeOptionRow(
                     if (mode.isSupportedViaShizuku) {
                         Text(
                             text = "${mode.previewBadge} ▮▮",
-                            color = if (selected) Color(0xFF6EE7D5) else Color(0xFFF3F6F9),
+                            color = if (selected) Color(0xFF9CC596) else Color(0xFFF0F0F0),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     } else {
@@ -472,7 +471,7 @@ private fun ModeOptionRow(
                 Icon(
                     imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                     contentDescription = if (selected) "Active" else "Select",
-                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                 )
             } else {
                 Text(

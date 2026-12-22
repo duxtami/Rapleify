@@ -34,10 +34,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +56,7 @@ import com.duxtami.rapleify.ui.components.RapleifyBrandMark
 import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.StatusBarPreviewCard
 import com.duxtami.rapleify.ui.components.StatusPill
+import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
@@ -118,10 +117,16 @@ fun HomeScreen(
                         )
                     }
                 }
-                FilledTonalIconButton(onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onRefresh()
-                }) {
+                FilledTonalIconButton(
+                    onClick = {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onRefresh()
+                    },
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = "Refresh status"
@@ -307,28 +312,13 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    supportedModes.forEachIndexed { index, mode ->
-                        SegmentedButton(
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = supportedModes.size
-                            ),
-                            selected = appliedMode == mode,
-                            enabled = !state.isBusy && state.shizukuState is ShizukuState.Ready,
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onApplyMode(mode)
-                            },
-                            label = {
-                                Text(
-                                    text = mode.shortLabel,
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
-                        )
-                    }
-                }
+                StepsySegmentedPillRow(
+                    options = supportedModes,
+                    selectedOption = appliedMode,
+                    labelProvider = { it.shortLabel },
+                    enabled = !state.isBusy && state.shizukuState is ShizukuState.Ready,
+                    onSelect = onApplyMode
+                )
 
                 Spacer(modifier = Modifier.height(10.dp))
 
@@ -488,8 +478,8 @@ fun HomeScreen(
                     subtitle = "Per-SIM controls, 4G+ / LTE+ toggle, strict NR mode, and defaults",
                     icon = Icons.Rounded.Tune,
                     shape = groupItemShape(0, 3),
-                    iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    iconTint = MaterialTheme.colorScheme.onSurface,
                     onClick = onNavigateToCustomize
                 )
                 ExpressiveActionRow(

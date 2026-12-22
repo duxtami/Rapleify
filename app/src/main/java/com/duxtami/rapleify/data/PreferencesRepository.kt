@@ -41,7 +41,7 @@ class PreferencesRepository(private val context: Context) {
             hideDataRatWhenOff = prefs[Keys.HIDE_DATA_RAT_WHEN_OFF] ?: false,
             selectedSubId = prefs[Keys.SELECTED_SUB_ID] ?: -1,
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
-            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
+            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
             lastAppliedBootId = prefs[Keys.LAST_APPLIED_BOOT_ID] ?: "",
             lastAppliedModeKey = prefs[Keys.LAST_APPLIED_MODE] ?: NetworkMode.ORIGINAL.key,
             lastAppliedSubId = prefs[Keys.LAST_APPLIED_SUB_ID] ?: -1,

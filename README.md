@@ -11,7 +11,10 @@ Built by **Duxtami** · Package: `com.duxtami.rapleify` · Android 9–16+
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/01-home.png" width="16%" alt="Rapleify" /> <img src="screenshots/02-customize-network.png" width="16%" alt="Rapleify" /> <img src="screenshots/03-customize-text-network-icons.png" width="16%" alt="Rapleify" /> <img src="screenshots/04-customize-system-icons.png" width="16%" alt="Rapleify" /> <img src="screenshots/05-shizuku.png" width="16%" alt="Rapleify" /> <img src="screenshots/06-settings.png" width="16%" alt="Rapleify" />
+  <img src="screenshots/01-home.png" width="32%" alt="Rapleify" /> <img src="screenshots/02-customize-network.png" width="32%" alt="Rapleify" /> <img src="screenshots/03-customize-text-network-icons.png" width="32%" alt="Rapleify" />
+</p>
+<p align="center">
+  <img src="screenshots/04-customize-system-icons.png" width="32%" alt="Rapleify" /> <img src="screenshots/05-shizuku.png" width="32%" alt="Rapleify" /> <img src="screenshots/06-settings.png" width="32%" alt="Rapleify" />
 </p>
 
 ---

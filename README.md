@@ -95,3 +95,9 @@ Release builds fall back to your local debug keystore automatically if `RELEASE_
 - [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) — Apache 2.0
 - Jetpack Compose, Material 3, Navigation & DataStore — Apache 2.0
 - Google Sans Flex — SIL Open Font License 1.1
+
+---
+
+## License
+
+Licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).

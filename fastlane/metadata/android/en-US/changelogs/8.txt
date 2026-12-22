@@ -1,0 +1,5 @@
+- F-Droid and IzzyOnDroid readiness release
+- Added GPL-3.0-or-later LICENSE file
+- Disabled embedded Play dependenciesInfo metadata block for clean reproducible builds
+- Added Fastlane metadata, changelogs, 512x512 icon, and store screenshots
+- Signed with the same permanent release key (seamless update over v1.0.6)

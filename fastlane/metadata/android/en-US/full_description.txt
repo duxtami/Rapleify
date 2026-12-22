@@ -1,0 +1,25 @@
+Rapleify turns 5G+ into clean 5G on Android without root or LSPosed, using Shizuku.
+
+Your signal bars, carrier aggregation, and real 5G speeds stay completely untouched. Rapleify only updates the network badge and lets you manage real status bar settings supported by Android.
+
+Features:
+- Hide only the "+" in 5G+ / 5G++ (keeps 5G and signal bars intact)
+- Strict 5G mode (show 5G only on an active NR cell)
+- Per-SIM CarrierConfig controls (SIM 1, SIM 2, or both)
+- Hide 4G+ / LTE+ plus symbol and hide RAT badge when mobile data is off
+- 17 status bar icon toggles via icon_blacklist (VoLTE, VoWiFi, VoNR, Wi-Fi, Mobile, Clock, Battery, Bluetooth, Alarm, NFC, VPN, Auto-rotate, Hotspot, Data Saver, Headset, Cast, DND)
+- System font weight (Normal / Medium / Bold) and text scale (0.85x - 1.3x)
+- Battery percentage and clock seconds toggles
+- Built-in read-only diagnostics and one-tap log sharing
+- Minimal monochrome OLED and light UI with no ads, trackers, or analytics
+
+Compatibility:
+- Confirmed working on Nothing Phone (2a) Plus (Nothing OS 4.1, Android 16)
+- Works on Android 9 - 16+ devices that respect CarrierConfigManager overrides (including a Shizuku Shell Bridge + UiAutomation broker path for Android 16 / MediaTek)
+- All CarrierConfig overrides are in-memory (persistent = false) and revert automatically on reboot or via Restore carrier defaults.
+
+Requirements:
+- Shizuku (started via Wireless Debugging or ADB)
+
+Honest limits:
+- Hiding only the 5G/4G text while keeping signal bars, hiding mobile icons per SIM, and changing font size/weight for the status bar alone are not possible with Shizuku (UID 2000) without root or LSPosed.

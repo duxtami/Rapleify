@@ -1,0 +1,5 @@
+- Hide only the "+" in 5G+ / 5G++ on Nothing OS 4.1 and compatible Android 9-16+ devices
+- Shizuku Shell Bridge (newProcess) + Android 16 UiAutomation broker path
+- Per-SIM controls, 17 icon_blacklist toggles, font weight & scale, battery %, clock seconds
+- Minimal monochrome OLED UI, solid black 5G icon, Settings screen with source link
+- Permanent release signing key

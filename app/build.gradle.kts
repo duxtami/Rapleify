@@ -13,13 +13,19 @@ android {
         applicationId = "com.duxtami.rapleify"
         minSdk = 28
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.6"
+        versionCode = 8
+        versionName = "1.0.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
+    }
+
+    dependenciesInfo {
+        // Required for F-Droid and reproducible builds (strips encrypted Play dependency metadata).
+        includeInApk = false
+        includeInBundle = false
     }
 
     val releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH")

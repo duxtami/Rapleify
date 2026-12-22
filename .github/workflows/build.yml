@@ -3,10 +3,11 @@ name: Build Rapleify APK
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: rapleify-${{ github.ref }}
@@ -40,7 +41,26 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Prepare release signing keystore
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            KS_PATH="$RUNNER_TEMP/rapleify-release.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KS_PATH"
+            echo "keystore_path=$KS_PATH" >> "$GITHUB_OUTPUT"
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run unit tests and assemble release APK
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest assembleRelease --no-daemon --stacktrace
 
       - name: Verify APK signature and prepare artifact
@@ -50,7 +70,11 @@ jobs:
           test -n "$VERSION"
           APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' | head -n 1)"
           test -n "$APK_PATH"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK_PATH"
+          if [[ "${GITHUB_REF}" == refs/tags/v* && "${{ steps.signing.outputs.configured }}" != "true" ]]; then
+            echo "ERROR: Tag release builds require permanent signing secrets."
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK_PATH"
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK_PATH" | head -n 15
           mkdir -p artifacts
           OUT_NAME="Rapleify-v${VERSION}-release.apk"
@@ -58,7 +82,13 @@ jobs:
           cd artifacts
           sha256sum "${OUT_NAME}" > "${OUT_NAME}.sha256"
           cat "${OUT_NAME}.sha256"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${OUT_NAME}" >> "$GITHUB_OUTPUT"
           echo "artifact_name=rapleify-v${VERSION}-release-apk" >> "$GITHUB_OUTPUT"
+
+      - name: Clean up keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/rapleify-release.jks"
 
       - name: Upload release APK artifact
         uses: actions/upload-artifact@v4
@@ -66,6 +96,42 @@ jobs:
           name: ${{ steps.pkg.outputs.artifact_name }}
           path: artifacts/*
           if-no-files-found: error
+
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          APK_FILE="artifacts/${{ steps.pkg.outputs.apk_name }}"
+          SHA_FILE="artifacts/${{ steps.pkg.outputs.apk_name }}.sha256"
+          SHA_VAL="$(cut -d' ' -f1 "$SHA_FILE")"
+          NOTES="$(cat <<EOF
+          ## Rapleify ${TAG}
+
+          Signed with Rapleify's permanent release keystore so future updates install directly over this version without uninstalling.
+
+          *(If you were on an older debug-signed test build, uninstall it once before installing this release.)*
+
+          ### What's included
+          - Hide only the \`+\` in \`5G+\` / \`5G++\` (keeps \`5G\` and signal bars untouched)
+          - Tested working on **Nothing Phone (2a) Plus (Nothing OS 4.1, Android 16)** including proprietary \`nt_*\` rules
+          - Shizuku Shell Bridge (\`Shizuku.newProcess()\`) + Android 16 \`UiAutomation\` broker path
+          - Per-SIM controls (\`SIM 1\`, \`SIM 2\`, \`Both\`)
+          - Real status bar controls: 17 \`icon_blacklist\` toggles, system font weight & scale, battery %, clock seconds
+          - Minimal monochrome OLED UI (Stepsy-inspired), zero outlines, zero dividers, new solid-black \`5G\` icon
+
+          ### Checksum
+          \`\`\`
+          SHA-256: ${SHA_VAL}
+          \`\`\`
+          EOF
+          )"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK_FILE" "$SHA_FILE" --clobber
+          else
+            gh release create "$TAG" "$APK_FILE" "$SHA_FILE" --title "Rapleify ${TAG}" --notes "$NOTES" --latest
+          fi
 
       - name: Upload unit test report on failure
         if: failure()

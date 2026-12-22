@@ -1,80 +1,99 @@
 # Rapleify
 
-Native Android status bar network indicator customization utility built with **Kotlin**, **Jetpack Compose**, **Material 3 Expressive**, and **Shizuku**.
+Turn `5G+` into clean `5G` on Android — **no root, no LSPosed, just Shizuku.**
 
-- **App Name:** Rapleify
-- **Package Name:** `com.duxtami.rapleify`
-- **Developer:** Duxtami
-- **Minimum SDK:** Android 9 (API 28) · **Target/Compile SDK:** Android 15 (API 35)
-- **Typography:** Bundled Google Sans Flex (SIL Open Font License 1.1)
+Your signal bars, carrier aggregation, and real 5G speeds stay untouched. Rapleify only changes the badge you see in the status bar, along with a handful of real status bar icon and text controls.
+
+Built by **Duxtami** · Package: `com.duxtami.rapleify` · Android 9–16+
 
 ---
 
-## Technical Feasibility Investigation
+## Screenshots
 
-### Summary
+| Home | Customize (Network) | Customize (Text & Icons) |
+| :---: | :---: | :---: |
+| <img src="screenshots/01-home.png" width="240" alt="Home" /> | <img src="screenshots/02-customize-network.png" width="240" alt="Customize network" /> | <img src="screenshots/03-customize-text-network-icons.png" width="240" alt="Text and network icons" /> |
 
-| Requested Behavior | Shizuku-only Status | Mechanism / Reason |
-| --- | --- | --- |
-| `5G+  ▮▮▮` → `5G  ▮▮▮` (Hide only `"+"`) | **Supported (non-root, in-memory)** | `CarrierConfigManager.overrideConfig(subId, bundle, false)` suppressing `OVERRIDE_NETWORK_TYPE_NR_ADVANCED` |
-| `5G+  ▮▮▮` → `5G+  ▮▮▮` (Restore original) | **Supported** | `CarrierConfigManager.overrideConfig(subId, null, false)` |
-| `4G+` / `LTE+` → `4G` / `LTE` (Bonus) | **Supported** | `hide_lte_plus_data_icon_bool = true` |
-| Strict `5G` (Connected NR only, Bonus) | **Supported** | `5g_icon_configuration_string` (`not_restricted_rrc_idle/con:None`) |
-| Hide RAT badge when mobile data is OFF | **Supported** | `always_show_data_rat_icon_bool = false` |
-| `5G+  ▮▮▮` → `▮▮▮` (Hide complete text) | **Impossible with Shizuku alone** | Requires root / SystemUI modification (see below) |
-
-### Why hiding ONLY `"+"` works without root
-
-Android computes whether to display **`5G+`** (`OVERRIDE_NETWORK_TYPE_NR_ADVANCED`) vs **`5G`** inside `com.android.internal.telephony.NetworkTypeController` (in `com.android.phone`), driven by per-SIM `CarrierConfigManager` values:
-
-1. `5g_icon_configuration_string` → `"connected_mmwave:5G,connected:5G,connected_rrc_idle:5G,not_restricted_rrc_idle:5G,not_restricted_rrc_con:5G"` (or `:None` for `not_restricted_*` in Strict 5G mode)
-2. `nr_advanced_threshold_bandwidth_khz_int` → `2000000000` (2 GHz, unreachable on commercial NR carriers)
-3. `additional_nr_advanced_bands_int_array` → `[]`
-4. `nr_advanced_capable_pco_id_int` → `0`
-5. `include_lte_for_nr_advanced_threshold_bandwidth_bool` → `false`
-6. `ratchet_nr_advanced_bandwidth_if_rrc_idle_bool` → `false`
-
-These keys only affect the **status bar display override** (`TelephonyDisplayInfo`), never RF carrier aggregation, speeds, or signal bars (`SignalStrength` thresholds are explicitly protected and never modified).
-
-#### Android 16 QPR2 / Oct 2025+ Security Patch Compatibility
-
-Starting with the October 2025 security patch (`CVE-2025-48617` hardening) and Android 16 QPR2 / Android 17, calling `ICarrierConfigLoader.overrideConfig()` directly from `shell` (`UID 2000`) throws:
-
-```
-SecurityException: overrideConfig cannot be invoked by shell
-```
-
-and `persistent = true` is rejected. Rapleify handles **both eras automatically**:
-
-- **Oct 2025+ / API 36+:** Shizuku `UserService` launches our self-targeted `RapleifyBrokerInstrumentation` via `am instrument -w -r`. Inside our app's own UID, it calls the public `UiAutomation.adoptShellPermissionIdentity("android.permission.MODIFY_PHONE_STATE", "android.permission.READ_PRIVILEGED_PHONE_STATE")`, invokes `CarrierConfigManager.overrideConfig(subId, bundle, false)`, reads back live config values to verify, and drops shell identity in `finally`.
-- **Pre-Oct 2025 patches:** Calls `ICarrierConfigLoader.overrideConfig(subId, bundle, false)` directly through the Shizuku `UserService` (zero UI restart), with automatic fallback to `BrokerInstrumentation` if blocked.
-
-All overrides are **strictly non-persistent (`persistent = false`)** — they never touch `/system` or `/vendor`, never risk bootloops, and automatically revert on reboot (or immediately via **Restore original carrier indicator**).
-
-### Why hiding the COMPLETE network technology text (`▮▮▮`) is impossible with Shizuku alone
-
-1. **Combined SystemUI layout:** In AOSP and Nothing OS (`status_bar_mobile_signal_group.xml`), `mobile_type` (the `5G`/`5G+` badge) and `mobile_signal` (the signal bars) are sibling views inside a single `mobile_group` container (`StatusBarMobileView` / modern mobile pipeline).
-2. **`Settings.Secure.icon_blacklist` is all-or-nothing:** Only the `"mobile"` slot exists, which hides signal bars **and** network text together.
-3. **No CarrierConfig key to blank active RAT text:** `CarrierConfigManager` can downgrade `5G+` → `5G`, never remove `5G`/`4G`/`LTE` while mobile data is enabled.
-4. **RRO / `cmd overlay fabricate` requires root:** Creating fabricated overlays via `OverlayManagerShellCommand` requires `UID 0` (root) on modern Android. SystemUI does not expose mobile type icons as `<overlayable>` with `<policy type="public">`, so third-party RRO APKs cannot override them.
-5. **Nothing OS status bar settings:** `Settings → Display → Status bar` toggles VoLTE/VoWiFi, Bluetooth, NFC, VPN, Location, and internet speed, not the `5G`/`5G+` badge independently of signal bars.
-
-Rapleify **never ships fake toggles** and does not silently depend on root or LSPosed. The "Hide complete text" row honestly explains this boundary inside the app.
-
-### Nothing Phone (2a) Plus & Nothing OS Notes
-
-- Automatically detects Nothing OS devices (`ro.build.nothing.version`, `ro.nothing.version.id`, model `A142P`, device `PacmanPro`).
-- Includes a **Read-Only Diagnostics** runner in the Shizuku tab to inspect the active `CarrierConfig` key values, `serviceUid`, Nothing OS build info, and `cmd overlay list com.android.systemui`.
-- **Vendor caveat:** On MediaTek-based Nothing Phone (2a) Plus devices (Dimensity 7350 Pro), vendor `5G++` badges (e.g., Jio SA CA) may occasionally be influenced by MediaTek RIL extensions outside standard AOSP keys. Check the **Read-Back Verification** card after applying.
+| System Icons | Shizuku | Settings |
+| :---: | :---: | :---: |
+| <img src="screenshots/04-customize-system-icons.png" width="240" alt="System icons" /> | <img src="screenshots/05-shizuku.png" width="240" alt="Shizuku" /> | <img src="screenshots/06-settings.png" width="240" alt="Settings" /> |
 
 ---
 
-## Building from Source
+## What it does
+
+- **Hide only the `+` in `5G+` / `5G++`** — shows plain `5G` while keeping signal bars and speeds untouched.
+- **Strict 5G mode** — show `5G` only when actually connected to an NR cell.
+- **Per-SIM controls** — apply to SIM 1, SIM 2, or both SIMs at once.
+- **Extra carrier toggles** — hide `4G+`/`LTE+` plus symbol and hide the RAT badge when mobile data is off.
+- **Status bar icon toggles** — hide or show VoLTE, VoWiFi, VoNR, Wi-Fi, Mobile, Clock, Battery, Bluetooth, Alarm, NFC, VPN, Auto-rotate, Hotspot, Data Saver, Headset, Cast, and DND using Android's `icon_blacklist`. Existing tokens from your ROM are preserved.
+- **Text size & weight** — adjust system font weight (`Normal` / `Medium` / `Bold`) and scale (`0.85×`–`1.3×`), plus battery percentage and clock seconds.
+- **Safe & reversible** — all `CarrierConfig` overrides are in-memory (`persistent = false`). Tap **Restore carrier defaults** or reboot to go straight back to normal.
+- **Built-in diagnostics** — run read-only checks and share logs with one tap to help add support for more phones.
+
+---
+
+## Compatibility
+
+- **Confirmed working:** **Nothing Phone (2a) Plus (Nothing OS 4.1, Android 16)** — including Nothing's custom `nt_5g_plus_display_rules_string_array`, `nt_5g_plus_plus_display_rules_string_array`, and `nt_carrier_enhance_nr_icon_bool` keys.
+- **Expected to work well:** Other Nothing/CMF phones, Google Pixel, Motorola, Asus, Sony, and clean AOSP ROMs (Android 9–16+).
+- **Untested / may vary:** Samsung (One UI), OnePlus/Oppo/Realme (OxygenOS/ColorOS/Realme UI), Xiaomi/POCO (HyperOS), Vivo/iQOO. Unknown vendor keys are safely ignored, so trying it won't hurt anything. If `5G+` still stays on your phone, open the **Shizuku** tab, run diagnostics, and share the log in an issue!
+
+### Android 16 / MediaTek note
+
+On Android 16 builds where Shizuku's `UserService` fails to bind (`LoadedApk.makeApplicationInner()` bug) and direct shell `overrideConfig()` is restricted, Rapleify automatically uses:
+1. **`Shizuku.newProcess()` Shell Bridge** (bypasses `UserService` completely)
+2. **Self-targeted `UiAutomation` broker instrumentation** (handles October 2025+ / Android 16 QPR2+ security checks)
+
+---
+
+## Honest limits (no fake switches)
+
+Without root or LSPosed, Shizuku (`UID 2000`) **cannot**:
+- **Hide only `5G` / `4G` text while keeping signal bars** — AOSP and Nothing OS put both inside one SystemUI `mobile_group`, and `icon_blacklist`'s `mobile` slot hides bars and text together.
+- **Hide the mobile icon for just one SIM** — `icon_blacklist` only has a single global `mobile` slot. (The `5G+` / `4G+` badge rules *are* per-SIM.)
+- **Change font size or boldness for the status bar only** — Android only exposes system-wide `font_scale` and `font_weight_adjustment` to shell.
+
+Anything that can't genuinely work with Shizuku is clearly marked or locked inside the app.
+
+---
+
+## Quick start
+
+1. Download the latest APK from **[Releases](https://github.com/duxtami/Rapleify/releases)**.
+2. Install and start **[Shizuku](https://shizuku.rikka.app/download/)** (via Wireless Debugging or ADB).
+3. Open **Rapleify** → authorize Shizuku → pick **5G** (or **Hide "+" symbol** in **Customize**).
+4. If the old badge lingers for a few seconds, toggle **Airplane mode** off and on once.
+
+*(Because `CarrierConfig` overrides stay in memory only, they reset after a reboot — just start Shizuku and tap **Apply** again.)*
+
+### Upgrading from an older test build
+
+Releases are now signed with Rapleify's permanent release key, so future updates install right over the previous version. If you had an older debug-signed test APK installed, uninstall it once before installing the signed release.
+
+**Release signing certificate (SHA-256):**
+```
+33:D0:2D:9D:77:D3:D8:1E:9C:3B:CA:78:A0:88:68:9E:02:91:D7:BB:E5:08:53:A7:BB:C8:41:C3:60:66:65:A4
+```
+
+---
+
+## Build from source
+
+Requirements: JDK 17 and Android SDK 35 (`build-tools 35.0.0`).
 
 ```bash
-gradle testDebugUnitTest assembleDebug assembleRelease --no-daemon
+./gradlew testDebugUnitTest assembleRelease
 ```
 
-APKs are produced under:
-- `app/build/outputs/apk/release/app-release.apk` (R8-optimized & resource-shrunk)
-- `app/build/outputs/apk/debug/app-debug.apk`
+Release builds fall back to your local debug keystore automatically if `RELEASE_KEYSTORE_*` environment variables aren't set.
+
+---
+
+## Credits
+
+- UI inspired by **[Stepsy](https://github.com/nvllz/stepsy)** (clean monochrome OLED style)
+- [Shizuku API](https://github.com/RikkaApps/Shizuku-API) — Apache 2.0
+- [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) — Apache 2.0
+- Jetpack Compose, Material 3, Navigation & DataStore — Apache 2.0
+- Google Sans Flex — SIL Open Font License 1.1

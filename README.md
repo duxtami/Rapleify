@@ -92,7 +92,6 @@ Release builds fall back to your local debug keystore automatically if `RELEASE_
 
 ## Credits
 
-- UI inspired by **[Stepsy](https://github.com/nvllz/stepsy)** (clean monochrome OLED style)
 - [Shizuku API](https://github.com/RikkaApps/Shizuku-API) — Apache 2.0
 - [AndroidHiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) — Apache 2.0
 - Jetpack Compose, Material 3, Navigation & DataStore — Apache 2.0

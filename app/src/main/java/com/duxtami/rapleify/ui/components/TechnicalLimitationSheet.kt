@@ -88,16 +88,16 @@ fun TechnicalLimitationSheet(onDismiss: () -> Unit) {
 
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 val items = listOf(
-                    "1. Combined SystemUI component" to
-                        "In AOSP and Nothing OS SystemUI (status_bar_mobile_signal_group.xml), the mobile_type badge and mobile_signal bars live inside a single mobile_group view cluster.",
-                    "2. icon_blacklist is all-or-nothing" to
-                        "Settings.Secure.icon_blacklist only accepts \"mobile\", which hides both the signal bars AND the network text together. No slot exists for mobile_type alone.",
-                    "3. CarrierConfig cannot blank active RAT" to
-                        "NetworkTypeController maps 5G+ → 5G via CarrierConfig, but offers no key to hide the underlying 5G/4G/LTE label while mobile data is connected.",
-                    "4. Fabricated overlays require root" to
-                        "`cmd overlay fabricate` requires UID 0 (root) on modern Android. SystemUI does not mark mobile type drawables as public <overlayable> resources, so third-party RRO APKs cannot override them.",
-                    "5. What would actually be required" to
-                        "Hiding only mobile_type requires modifying SystemUI bytecode/resources directly (root, Magisk/KernelSU overlay, or LSPosed hook). Rapleify does not silently introduce root or LSPosed dependencies."
+                    "1. Combined SystemUI view" to
+                        "mobile_type (5G+) and mobile_signal (bars) live inside one mobile_group container.",
+                    "2. icon_blacklist limits" to
+                        "Only a single global \"mobile\" slot exists — no separate slot for network text only or per-SIM hiding.",
+                    "3. CarrierConfig boundary" to
+                        "Downgrades 5G+ → 5G and 4G+ → 4G per SIM, but cannot blank active RAT text.",
+                    "4. Status-bar-only size & bold" to
+                        "Shizuku can change system font scale and weight (affecting status bar too), not status-bar-only DPI/height.",
+                    "5. What full control requires" to
+                        "Modifying SystemUI resources directly needs root, Magisk/KernelSU, or LSPosed."
                 )
                 items.forEachIndexed { index, (title, body) ->
                     LimitationRow(

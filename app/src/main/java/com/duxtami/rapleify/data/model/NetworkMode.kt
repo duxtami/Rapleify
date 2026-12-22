@@ -3,8 +3,8 @@ package com.duxtami.rapleify.data.model
 /**
  * Available network indicator modes in Rapleify.
  *
- * Notice: [HIDE_ALL_TEXT] is intentionally represented as unsupported in Shizuku-only mode so the
- * UI can explain the exact SystemUI boundary transparently instead of shipping a fake toggle.
+ * Notice: [HIDE_ALL_TEXT] is intentionally locked in Shizuku-only mode so the UI explains the
+ * real SystemUI boundary instead of shipping a fake toggle.
  */
 enum class NetworkMode(
     val key: String,
@@ -16,10 +16,10 @@ enum class NetworkMode(
 ) {
     ORIGINAL(
         key = "original",
-        title = "Original indicator",
+        title = "Original",
         shortLabel = "5G+",
         previewBadge = "5G+",
-        description = "Restore the carrier's default network technology badge (5G+ / 5G++ / 5G).",
+        description = "Carrier default badge.",
         isSupportedViaShizuku = true
     ),
     HIDE_PLUS(
@@ -27,23 +27,23 @@ enum class NetworkMode(
         title = "Hide \"+\" symbol",
         shortLabel = "5G",
         previewBadge = "5G",
-        description = "Suppresses NR Advanced (5G+/5G++) promotion via CarrierConfig while keeping 5G speeds and signal bars untouched.",
+        description = "5G+/5G++ → 5G. Bars & speed untouched.",
         isSupportedViaShizuku = true
     ),
     STRICT_NR(
         key = "strict_nr",
-        title = "Strict 5G only",
+        title = "Strict 5G",
         shortLabel = "5G*",
         previewBadge = "5G",
-        description = "Hides \"+\" and only displays 5G when actively connected to an NR cell, not merely camping on an LTE anchor.",
+        description = "Show 5G only on active NR cell.",
         isSupportedViaShizuku = true
     ),
     HIDE_ALL_TEXT(
         key = "hide_all_text",
-        title = "Hide complete text",
-        shortLabel = "Hidden",
+        title = "Hide all text",
+        shortLabel = "Off",
         previewBadge = "",
-        description = "Requires hiding SystemUI's mobile_type view independently of signal bars. Blocked under Shizuku shell privileges.",
+        description = "Requires root / SystemUI hook.",
         isSupportedViaShizuku = false
     );
 

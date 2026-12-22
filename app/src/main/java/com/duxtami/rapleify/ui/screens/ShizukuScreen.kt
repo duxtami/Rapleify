@@ -30,16 +30,18 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duxtami.rapleify.R
@@ -57,7 +60,6 @@ import com.duxtami.rapleify.data.model.ShizukuState
 import com.duxtami.rapleify.shizuku.ShizukuManager
 import com.duxtami.rapleify.ui.components.ExpressiveCard
 import com.duxtami.rapleify.ui.components.SectionHeader
-import com.duxtami.rapleify.ui.components.StatusPill
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
@@ -66,6 +68,7 @@ import com.duxtami.rapleify.viewmodel.RapleifyUiState
 @Composable
 fun ShizukuScreen(
     state: RapleifyUiState,
+    onOpenSettings: () -> Unit,
     onRefresh: () -> Unit,
     onRequestPermission: () -> Unit,
     onReconnect: () -> Unit,
@@ -86,7 +89,7 @@ fun ShizukuScreen(
         ShizukuState.Checking -> Triple(
             Icons.Rounded.Security,
             MaterialTheme.colorScheme.onSurfaceVariant,
-            MaterialTheme.colorScheme.surfaceContainerHighest
+            MaterialTheme.colorScheme.surfaceContainerHigh
         )
     }
 
@@ -95,103 +98,117 @@ fun ShizukuScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Single-line header
         item {
-            Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
                     text = "Shizuku",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = "Privilege bridge for non-root CarrierConfig overrides.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                FilledTonalIconButton(
+                    onClick = onOpenSettings,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+                }
             }
         }
 
-        // Status hero
+        // Status hero card
         item {
-            ExpressiveCard(shape = RoundedCornerShape(28.dp)) {
+            ExpressiveCard(shape = RoundedCornerShape(26.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = statusStyle.third,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(44.dp)
                     ) {
                         Icon(
                             imageVector = statusStyle.first,
                             contentDescription = null,
                             tint = statusStyle.second,
-                            modifier = Modifier.padding(12.dp)
+                            modifier = Modifier.padding(10.dp)
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = state.shizukuState.shortTitle,
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = when (val s = state.shizukuState) {
-                                ShizukuState.Checking -> "Checking binder availability…"
-                                ShizukuState.NotInstalled -> "Shizuku app is not installed on this device."
-                                ShizukuState.Stopped -> "Installed, but the Shizuku service is not running."
-                                is ShizukuState.NeedsPermission -> "Running (v${s.serverVersion}). Grant permission to Rapleify."
-                                is ShizukuState.PermissionDenied -> "Authorization denied. Grant it in Shizuku manager."
-                                is ShizukuState.Ready -> "${s.identityLabel} · Shizuku v${s.serverVersion}"
+                                ShizukuState.Checking -> "Checking service…"
+                                ShizukuState.NotInstalled -> "Not installed"
+                                ShizukuState.Stopped -> "Service stopped"
+                                is ShizukuState.NeedsPermission -> "v${s.serverVersion} · Grant permission"
+                                is ShizukuState.PermissionDenied -> "Permission denied"
+                                is ShizukuState.Ready -> "v${s.serverVersion} · ${if (s.isRootServer) "UID 0" else "UID ${s.serverUid}"}"
                                 is ShizukuState.Error -> s.message
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Checklist matrix
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    CheckRow("Shizuku installed", state.shizukuState.isInstalled)
-                    CheckRow("Service running", state.shizukuState.isRunning)
-                    CheckRow("Rapleify authorized", state.shizukuState.hasPermission)
                     val readyState = state.shizukuState as? ShizukuState.Ready
-                    CheckRow(
-                        "Shell Bridge (newProcess)",
-                        readyState?.shellBridgeReady == true
-                    )
+                    CheckRow("Installed", state.shizukuState.isInstalled)
+                    CheckRow("Running", state.shizukuState.isRunning)
+                    CheckRow("Authorized", state.shizukuState.hasPermission)
+                    CheckRow("Shell bridge", readyState?.shellBridgeReady == true)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "UserService (optional)",
+                            text = "UserService",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                         Text(
                             text = when {
                                 readyState?.userServiceBound == true -> "Bound"
                                 readyState?.shellBridgeReady == true -> "Bypassed"
-                                else -> "No"
+                                else -> "Off"
                             },
                             style = MaterialTheme.typography.labelLarge,
-                            color = when {
-                                readyState?.userServiceBound == true || readyState?.shellBridgeReady == true ->
-                                    semantics.success
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
+                            color = if (readyState?.userServiceBound == true || readyState?.shellBridgeReady == true) {
+                                semantics.success
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Contextual action buttons
                 when (state.shizukuState) {
                     ShizukuState.NotInstalled -> {
                         Button(
@@ -205,9 +222,9 @@ fun ShizukuScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = CircleShape
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Download Official Shizuku")
+                            Text("Get Shizuku", maxLines = 1)
                         }
                     }
 
@@ -217,7 +234,7 @@ fun ShizukuScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = CircleShape
                         ) {
-                            Text("Authorize Rapleify")
+                            Text("Authorize", maxLines = 1)
                         }
                     }
 
@@ -235,9 +252,9 @@ fun ShizukuScreen(
                                     contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
-                                Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Reconnect")
+                                Text("Reconnect", maxLines = 1)
                             }
                             FilledTonalButton(
                                 onClick = onOpenShizuku,
@@ -248,7 +265,7 @@ fun ShizukuScreen(
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 )
                             ) {
-                                Text("Open Shizuku")
+                                Text("Open app", maxLines = 1)
                             }
                         }
                     }
@@ -263,7 +280,7 @@ fun ShizukuScreen(
                                 modifier = Modifier.weight(1f),
                                 shape = CircleShape
                             ) {
-                                Text("Open Shizuku")
+                                Text("Open app", maxLines = 1)
                             }
                             FilledTonalButton(
                                 onClick = onRefresh,
@@ -274,7 +291,7 @@ fun ShizukuScreen(
                                     contentColor = MaterialTheme.colorScheme.onSurface
                                 )
                             ) {
-                                Text("Refresh")
+                                Text("Refresh", maxLines = 1)
                             }
                         }
                     }
@@ -282,88 +299,27 @@ fun ShizukuScreen(
             }
         }
 
-        // Honest shell privilege disclaimer
-        item {
-            ExpressiveCard(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(22.dp)
-            ) {
-                Text(
-                    text = "About Shizuku privileges",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Shizuku runs under the ADB shell identity (com.android.shell, UID 2000). It does NOT grant root access or unrestricted SystemUI modification. Rapleify uses it strictly for non-persistent CarrierConfig overrides and read-only diagnostics.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        // Compatibility & Routing Card
-        item { SectionHeader(title = "Device compatibility") }
+        // Device compatibility summary (segmented)
+        item { SectionHeader(title = "Device") }
 
         item {
             val compat = state.compatibility
-            ExpressiveCard(shape = RoundedCornerShape(24.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(Icons.Rounded.PhoneAndroid, null, tint = MaterialTheme.colorScheme.primary)
-                    Column {
-                        Text(
-                            text = "${compat.manufacturer} ${compat.model}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Android ${compat.androidVersion} (API ${compat.apiLevel}) · Patch ${compat.securityPatch}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-                StatusPill(
-                    label = if (compat.prefersBrokerPath) {
-                        "Strategy: UiAutomation Broker (Oct 2025+ safe)"
-                    } else {
-                        "Strategy: Direct Shell Binder (zero restart)"
-                    },
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                ShizukuInfoRow("Model", "${compat.manufacturer} ${compat.model}", groupItemShape(0, 3))
+                ShizukuInfoRow("Android", "${compat.androidVersion} · Patch ${compat.securityPatch}", groupItemShape(1, 3))
+                ShizukuInfoRow(
+                    "Strategy",
+                    if (compat.prefersBrokerPath) "UiAutomation Broker" else "Direct Shell Binder",
+                    groupItemShape(2, 3)
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = compat.recommendedPathNote,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                compat.romCaveat?.let { caveat ->
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = caveat,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = semantics.warning
-                    )
-                }
             }
         }
 
-        // Diagnostics runner
-        item { SectionHeader(title = "Read-only diagnostics") }
+        // Read-only diagnostics
+        item { SectionHeader(title = "Diagnostics") }
 
         item {
             ExpressiveCard(shape = RoundedCornerShape(24.dp)) {
-                Text(
-                    text = "Inspect CarrierConfig keys, Nothing OS properties, and active SystemUI overlays without modifying anything.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(12.dp))
                 FilledTonalButton(
                     onClick = onCollectDiagnostics,
                     enabled = state.shizukuState is ShizukuState.Ready && !state.isCollectingDiagnostics,
@@ -377,27 +333,24 @@ fun ShizukuScreen(
                     if (state.isCollectingDiagnostics) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Inspecting…")
+                        Text("Inspecting…", maxLines = 1)
                     } else {
-                        Icon(Icons.Rounded.BugReport, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.BugReport, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Run read-only diagnostics")
+                        Text("Run diagnostics", maxLines = 1)
                     }
                 }
 
                 state.diagnostics?.let { report ->
                     val sharePayload = report.rawDetails.trim().ifBlank {
-                        buildString {
-                            report.currentConfigReadback.forEach { (k, v) ->
-                                appendLine("$k = $v")
-                            }
-                        }.trim().ifBlank { "(No CarrierConfig keys returned for subId ${state.activeSubId})" }
+                        report.currentConfigReadback.entries.joinToString("\n") { (k, v) -> "$k = $v" }
+                            .ifBlank { "(Empty)" }
                     }
                     val openShareSheet = {
                         shareLogText(
-                            context = context,
-                            subject = "Rapleify Diagnostics (${report.deviceSummary})",
-                            body = sharePayload
+                            context,
+                            "Rapleify Diagnostics (${report.deviceSummary})",
+                            sharePayload
                         )
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -406,58 +359,41 @@ fun ShizukuScreen(
                             .fillMaxWidth()
                             .clickable(onClick = openShareSheet),
                         shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerLowest
+                        color = MaterialTheme.colorScheme.background
                     ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "UID: ${report.serviceUid ?: "?"} · Nothing OS: ${report.nothingOsInfo}",
+                                    text = "UID ${report.serviceUid ?: "?"} · ${report.nothingOsInfo}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
-                                IconButton(
-                                    onClick = openShareSheet,
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Share,
-                                        contentDescription = "Share diagnostics log",
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                IconButton(onClick = openShareSheet, modifier = Modifier.size(28.dp)) {
+                                    Icon(Icons.Rounded.Share, contentDescription = "Share", modifier = Modifier.size(15.dp))
                                 }
                                 IconButton(
                                     onClick = {
                                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                         cm.setPrimaryClip(ClipData.newPlainText("Rapleify Diagnostics", sharePayload))
-                                        onNotify("Full diagnostics copied.")
+                                        onNotify("Copied.")
                                     },
-                                    modifier = Modifier.size(32.dp)
+                                    modifier = Modifier.size(28.dp)
                                 ) {
-                                    Icon(
-                                        Icons.Rounded.ContentCopy,
-                                        contentDescription = "Copy diagnostics",
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(15.dp))
                                 }
                             }
-                            Text(
-                                text = "carrier_config service: ${if (report.carrierConfigServicePresent) "available" else "missing"} · Overlays: ${report.systemUiOverlays.size} · Tap log to share",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(max = 280.dp)
+                                    .heightIn(max = 240.dp)
                                     .verticalScroll(rememberScrollState())
                             ) {
                                 Text(
@@ -467,7 +403,7 @@ fun ShizukuScreen(
                                         fontSize = 10.sp,
                                         lineHeight = 14.sp
                                     ),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -476,8 +412,8 @@ fun ShizukuScreen(
             }
         }
 
-        // Setup guide
-        item { SectionHeader(title = "Setup instructions") }
+        // Concise setup
+        item { SectionHeader(title = "Setup") }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -488,13 +424,15 @@ fun ShizukuScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Wireless Debugging (No PC · Android 11+)",
+                            text = "Wireless debugging",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "1. Connect to Wi-Fi and enable Developer options (tap Build number 7×).\n2. Open Shizuku → Start via Wireless debugging → Pairing.\n3. Open Settings → System → Developer options → Wireless debugging → Pair device with pairing code.\n4. Enter the 6-digit code in the Shizuku notification, then tap Start.",
+                            text = "1. Developer options → Wireless debugging\n2. Shizuku → Pairing → Enter 6-digit code\n3. Tap Start in Shizuku",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -508,20 +446,21 @@ fun ShizukuScreen(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Start via ADB (Computer)",
+                            text = "ADB",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLowest
+                            color = MaterialTheme.colorScheme.background
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 12.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+                                    .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
@@ -531,26 +470,57 @@ fun ShizukuScreen(
                                         fontFamily = FontFamily.Monospace,
                                         fontSize = 11.sp
                                     ),
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 IconButton(onClick = {
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                     cm.setPrimaryClip(ClipData.newPlainText("Shizuku ADB Command", adbCommand))
-                                    onNotify("ADB command copied.")
+                                    onNotify("Copied.")
                                 }) {
-                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy command")
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tip: Non-root Shizuku stops on reboot; restart it once after rebooting to re-apply Rapleify overrides.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ShizukuInfoRow(
+    label: String,
+    value: String,
+    shape: androidx.compose.ui.graphics.Shape
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -566,12 +536,14 @@ private fun CheckRow(label: String, ok: Boolean) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
         )
         Text(
             text = if (ok) "Yes" else "No",
             style = MaterialTheme.typography.labelLarge,
-            color = if (ok) semantics.success else MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (ok) semantics.success else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
         )
     }
 }

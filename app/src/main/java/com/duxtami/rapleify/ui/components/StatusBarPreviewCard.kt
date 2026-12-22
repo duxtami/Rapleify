@@ -68,11 +68,11 @@ fun StatusBarPreviewCard(
     }
 
     val badgeLabelSource = if (liveNetwork.hasPhoneStatePermission && liveNetwork.isConnectedCellular) {
-        "Live TelephonyDisplayInfo"
+        "Live readout"
     } else if (appliedMode != NetworkMode.ORIGINAL) {
-        "Active CarrierConfig: ${appliedMode.title}"
+        appliedMode.title
     } else {
-        "Grant Phone permission for live RAT readout"
+        "Allow Phone for live RAT"
     }
 
     val barLevel = if (liveNetwork.hasPhoneStatePermission && liveNetwork.signalLevel > 0) {
@@ -98,7 +98,9 @@ fun StatusBarPreviewCard(
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = 1.4.sp
                     ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 Surface(
                     shape = CircleShape,
@@ -109,13 +111,14 @@ fun StatusBarPreviewCard(
                     }
                 ) {
                     Text(
-                        text = if (appliedMode != NetworkMode.ORIGINAL) "Override Active" else "System Default",
+                        text = if (appliedMode != NetworkMode.ORIGINAL) "Active" else "Default",
                         style = MaterialTheme.typography.labelSmall,
                         color = if (appliedMode != NetworkMode.ORIGINAL) {
                             semantics.success
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
+                        maxLines = 1,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
                 }

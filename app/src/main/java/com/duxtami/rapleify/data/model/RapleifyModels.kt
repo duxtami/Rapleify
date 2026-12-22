@@ -73,7 +73,6 @@ data class RapleifyPreferences(
     val hideDataRatWhenOff: Boolean = false,
     val selectedSubId: Int = -1,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = false,
     val lastAppliedBootId: String = "",
     val lastAppliedModeKey: String = NetworkMode.ORIGINAL.key,
     val lastAppliedSubId: Int = -1,

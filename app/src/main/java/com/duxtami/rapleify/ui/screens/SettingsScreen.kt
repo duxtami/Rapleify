@@ -10,12 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,12 +24,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.duxtami.rapleify.BuildConfig
 import com.duxtami.rapleify.data.model.ThemeMode
 import com.duxtami.rapleify.ui.components.ExpressiveActionRow
 import com.duxtami.rapleify.ui.components.ExpressiveCard
-import com.duxtami.rapleify.ui.components.ExpressiveToggleRow
 import com.duxtami.rapleify.ui.components.RapleifyBrandMark
 import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
@@ -36,10 +37,10 @@ import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
 @Composable
-fun AboutScreen(
+fun SettingsScreen(
     state: RapleifyUiState,
+    onBack: () -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
-    onSetDynamicColor: (Boolean) -> Unit,
     onOpenLimitationSheet: () -> Unit
 ) {
     LazyColumn(
@@ -47,22 +48,62 @@ fun AboutScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Stepsy-style back header
         item {
-            Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 2.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                FilledTonalIconButton(
+                    onClick = onBack,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back"
+                    )
+                }
                 Text(
-                    text = "About",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Appearance, creator details, and open-source notices.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "Settings",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
 
-        // Identity & metadata segmented container (zero dividers, zero outlines)
+        // Theme (pure monochrome — no wallpaper dynamic color option)
+        item { SectionHeader(title = "Appearance") }
+
+        item {
+            ExpressiveCard(shape = groupItemShape(0, 1)) {
+                Text(
+                    text = "Theme",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                StepsySegmentedPillRow(
+                    options = ThemeMode.entries.toList(),
+                    selectedOption = state.prefs.themeMode,
+                    labelProvider = { it.label },
+                    onSelect = onSetThemeMode
+                )
+            }
+        }
+
+        // About (moved inside Settings, zero dividers, zero outlines)
+        item { SectionHeader(title = "About") }
+
         item {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 ExpressiveCard(shape = groupItemShape(0, 4)) {
@@ -70,64 +111,37 @@ fun AboutScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        RapleifyBrandMark(size = 76.dp)
-                        Spacer(modifier = Modifier.height(14.dp))
+                        RapleifyBrandMark(size = 72.dp)
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "Rapleify",
                             style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Version ${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                 }
                 InfoSegmentRow("Developer", "Duxtami", shape = groupItemShape(1, 4))
                 InfoSegmentRow("Package", BuildConfig.APPLICATION_ID, shape = groupItemShape(2, 4))
-                InfoSegmentRow("Typeface", "Google Sans Flex (OFL 1.1)", shape = groupItemShape(3, 4))
+                InfoSegmentRow("Typeface", "Google Sans Flex", shape = groupItemShape(3, 4))
             }
         }
 
-        // Appearance Settings
-        item { SectionHeader(title = "Appearance") }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                ExpressiveCard(shape = groupItemShape(0, 2)) {
-                    Text(
-                        text = "Theme mode",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    StepsySegmentedPillRow(
-                        options = ThemeMode.entries.toList(),
-                        selectedOption = state.prefs.themeMode,
-                        labelProvider = { it.label },
-                        onSelect = onSetThemeMode
-                    )
-                }
-                ExpressiveToggleRow(
-                    title = "Wallpaper dynamic color",
-                    subtitle = "Optional — off by default for pure monochrome styling",
-                    checked = state.prefs.dynamicColor,
-                    icon = Icons.Rounded.Palette,
-                    shape = groupItemShape(1, 2),
-                    onCheckedChange = onSetDynamicColor
-                )
-            }
-        }
-
-        // Technical Architecture & Open Source
-        item { SectionHeader(title = "Technical & open source") }
+        // Technical & Licenses
+        item { SectionHeader(title = "Technical") }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 ExpressiveActionRow(
-                    title = "Feasibility & SystemUI boundary",
-                    subtitle = "How Rapleify suppresses \"+\" safely and what Shizuku cannot alter",
+                    title = "SystemUI limits",
+                    subtitle = "Non-root boundaries",
                     icon = Icons.Rounded.Verified,
                     shape = groupItemShape(0, 2),
                     onClick = onOpenLimitationSheet
@@ -143,17 +157,19 @@ fun AboutScreen(
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "Open-source libraries",
+                            text = "Open-source",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "• Shizuku API (dev.rikka.shizuku) — Apache 2.0\n" +
-                            "• AndroidHiddenApiBypass (LSPosed) — Apache 2.0\n" +
-                            "• Jetpack Compose, Material 3, Navigation & DataStore — Apache 2.0\n" +
-                            "• Google Sans Flex variable typeface — SIL Open Font License 1.1",
+                        text = "• Shizuku API (Apache 2.0)\n" +
+                            "• HiddenApiBypass (Apache 2.0)\n" +
+                            "• Compose, Material 3 & DataStore (Apache 2.0)\n" +
+                            "• Google Sans Flex (SIL OFL 1.1)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -184,12 +200,15 @@ private fun InfoSegmentRow(
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }

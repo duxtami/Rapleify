@@ -17,6 +17,11 @@ import com.duxtami.rapleify.data.model.RapleifyPreferences
 import com.duxtami.rapleify.data.model.ShizukuState
 import com.duxtami.rapleify.data.model.SimSlotInfo
 import com.duxtami.rapleify.data.model.ThemeMode
+import com.duxtami.rapleify.status.FontScalePreset
+import com.duxtami.rapleify.status.FontWeightPreset
+import com.duxtami.rapleify.status.StatusBarIconSlot
+import com.duxtami.rapleify.status.SystemStatusBarController
+import com.duxtami.rapleify.status.SystemStatusBarState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +42,7 @@ data class RapleifyUiState(
     val prefs: RapleifyPreferences = RapleifyPreferences(),
     val compatibility: DeviceCompatibility = DeviceInspector.inspect(),
     val currentBootId: String = "",
+    val statusBar: SystemStatusBarState = SystemStatusBarState(),
     val isBusy: Boolean = false,
     val isCollectingDiagnostics: Boolean = false,
     val lastApplyResult: ApplyResult? = null,
@@ -86,6 +92,7 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
     private val shizukuManager = app.shizukuManager
     private val telephonyMonitor = LiveTelephonyMonitor(application)
     private val configEngine = CarrierConfigEngine(application, shizukuManager)
+    private val statusBarController = SystemStatusBarController(shizukuManager)
 
     private val bootId = DeviceInspector.readBootId()
     private val compatibility = DeviceInspector.inspect()
@@ -95,6 +102,7 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
     private val _lastApplyResult = MutableStateFlow<ApplyResult?>(null)
     private val _diagnostics = MutableStateFlow<DiagnosticReport?>(null)
     private val _showLimitationSheet = MutableStateFlow(false)
+    private val _statusBar = MutableStateFlow(SystemStatusBarState())
     private val _snackbarEvents = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
 
@@ -102,9 +110,10 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         shizukuManager.state,
         telephonyMonitor.status,
         telephonyMonitor.simSlots,
-        prefsRepo.preferencesFlow
-    ) { shizuku, network, sims, prefs ->
-        Quad(shizuku, network, sims, prefs)
+        prefsRepo.preferencesFlow,
+        _statusBar
+    ) { shizuku, network, sims, prefs, statusBar ->
+        Base(shizuku, network, sims, prefs, statusBar)
     }
 
     private val metaFlow = combine(
@@ -125,6 +134,7 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
             prefs = base.prefs,
             compatibility = compatibility,
             currentBootId = bootId,
+            statusBar = base.statusBar,
             isBusy = meta.busy,
             isCollectingDiagnostics = meta.diagBusy,
             lastApplyResult = meta.lastResult,
@@ -142,12 +152,22 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
 
     init {
         consumePendingBrokerResult()
+        viewModelScope.launch {
+            shizukuManager.state.collect { s ->
+                if (s is ShizukuState.Ready && !_statusBar.value.loaded) {
+                    refreshSystemStatusBar()
+                } else if (s !is ShizukuState.Ready && _statusBar.value.loaded) {
+                    _statusBar.value = SystemStatusBarState()
+                }
+            }
+        }
     }
 
     fun onStart() {
         shizukuManager.start()
         telephonyMonitor.refreshSimsAndStart(uiState.value.activeSubId)
         consumePendingBrokerResult()
+        refreshSystemStatusBar()
     }
 
     fun onStop() {
@@ -163,6 +183,13 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         shizukuManager.refreshState()
         telephonyMonitor.refreshSimsAndStart(uiState.value.activeSubId)
         consumePendingBrokerResult()
+        refreshSystemStatusBar()
+    }
+
+    fun refreshSystemStatusBar() {
+        viewModelScope.launch {
+            statusBarController.readState()?.let { _statusBar.value = it }
+        }
     }
 
     fun requestShizukuPermission() {
@@ -171,7 +198,8 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
 
     fun reconnectShizuku() {
         shizukuManager.reconnect()
-        _snackbarEvents.tryEmit("Reconnecting to Shizuku…")
+        refreshSystemStatusBar()
+        _snackbarEvents.tryEmit("Reconnecting…")
     }
 
     fun getShizukuLaunchIntent(): Intent? = shizukuManager.launchShizukuManagerIntent()
@@ -188,16 +216,68 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { prefsRepo.saveThemeMode(mode) }
     }
 
-    fun setDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { prefsRepo.saveDynamicColor(enabled) }
-    }
-
     fun openLimitationSheet() {
         _showLimitationSheet.value = true
     }
 
     fun dismissLimitationSheet() {
         _showLimitationSheet.value = false
+    }
+
+    fun toggleStatusBarIcon(slot: StatusBarIconSlot, hidden: Boolean) {
+        viewModelScope.launch {
+            val (ok, next) = statusBarController.setIconHidden(slot, hidden)
+            if (next != null) _statusBar.value = next
+            if (!ok) _snackbarEvents.tryEmit("Failed to update ${slot.title.lowercase()}")
+        }
+    }
+
+    fun showAllStatusBarIcons() {
+        viewModelScope.launch {
+            val (ok, next) = statusBarController.showAllIcons()
+            if (next != null) _statusBar.value = next
+            _snackbarEvents.tryEmit(if (ok) "All status bar icons restored." else "Failed to restore icons.")
+        }
+    }
+
+    fun toggleBatteryPercent(enabled: Boolean) {
+        viewModelScope.launch {
+            val (ok, next) = statusBarController.setBatteryPercent(enabled)
+            if (next != null) _statusBar.value = next
+            if (!ok) _snackbarEvents.tryEmit("Failed to update battery %.")
+        }
+    }
+
+    fun toggleClockSeconds(enabled: Boolean) {
+        viewModelScope.launch {
+            val (ok, next) = statusBarController.setClockSeconds(enabled)
+            if (next != null) _statusBar.value = next
+            if (!ok) _snackbarEvents.tryEmit("Failed to update clock seconds.")
+        }
+    }
+
+    fun setFontWeightPreset(preset: FontWeightPreset) {
+        viewModelScope.launch {
+            val (ok, next) = statusBarController.setFontWeight(preset)
+            if (next != null) _statusBar.value = next
+            if (!ok) _snackbarEvents.tryEmit("Failed to update text weight.")
+        }
+    }
+
+    fun setFontScalePreset(preset: FontScalePreset) {
+        viewModelScope.launch {
+            val (ok, next) = statusBarController.setFontScale(preset)
+            if (next != null) _statusBar.value = next
+            if (!ok) _snackbarEvents.tryEmit("Failed to update text size.")
+        }
+    }
+
+    fun resetTextStyle() {
+        viewModelScope.launch {
+            val (ok, next) = statusBarController.resetTextStyle()
+            if (next != null) _statusBar.value = next
+            _snackbarEvents.tryEmit(if (ok) "Text size & weight reset." else "Failed to reset text style.")
+        }
     }
 
     fun applyNetworkMode(
@@ -282,7 +362,7 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
             if (!result.isPending) {
                 if (result.success) {
                     prefsRepo.clearAppliedState(bootId, result.timestampMillis)
-                    _snackbarEvents.tryEmit("Default carrier indicator restored.")
+                    _snackbarEvents.tryEmit("Default carrier badge restored.")
                 } else {
                     _snackbarEvents.tryEmit("Restore failed: ${result.message}")
                 }
@@ -305,9 +385,9 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
             )
             if (report != null) {
                 _diagnostics.value = report
-                _snackbarEvents.tryEmit("Diagnostics collected.")
+                _snackbarEvents.tryEmit("Diagnostics ready.")
             } else {
-                _snackbarEvents.tryEmit("Authorize Shizuku first to inspect Telephony and overlays.")
+                _snackbarEvents.tryEmit("Authorize Shizuku first.")
             }
             _isCollectingDiagnostics.value = false
         }
@@ -355,11 +435,12 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private data class Quad(
+    private data class Base(
         val shizuku: ShizukuState,
         val network: LiveNetworkStatus,
         val sims: List<SimSlotInfo>,
-        val prefs: RapleifyPreferences
+        val prefs: RapleifyPreferences,
+        val statusBar: SystemStatusBarState
     )
 
     private data class Meta(

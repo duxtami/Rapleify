@@ -25,7 +25,6 @@ class PreferencesRepository(private val context: Context) {
         val HIDE_DATA_RAT_WHEN_OFF = booleanPreferencesKey("hide_data_rat_when_off")
         val SELECTED_SUB_ID = intPreferencesKey("selected_sub_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
-        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val LAST_APPLIED_BOOT_ID = stringPreferencesKey("last_applied_boot_id")
         val LAST_APPLIED_MODE = stringPreferencesKey("last_applied_mode")
         val LAST_APPLIED_SUB_ID = intPreferencesKey("last_applied_sub_id")
@@ -41,7 +40,6 @@ class PreferencesRepository(private val context: Context) {
             hideDataRatWhenOff = prefs[Keys.HIDE_DATA_RAT_WHEN_OFF] ?: false,
             selectedSubId = prefs[Keys.SELECTED_SUB_ID] ?: -1,
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
-            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
             lastAppliedBootId = prefs[Keys.LAST_APPLIED_BOOT_ID] ?: "",
             lastAppliedModeKey = prefs[Keys.LAST_APPLIED_MODE] ?: NetworkMode.ORIGINAL.key,
             lastAppliedSubId = prefs[Keys.LAST_APPLIED_SUB_ID] ?: -1,
@@ -57,10 +55,6 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun saveThemeMode(mode: ThemeMode) {
         context.rapleifyDataStore.edit { it[Keys.THEME_MODE] = mode.key }
-    }
-
-    suspend fun saveDynamicColor(enabled: Boolean) {
-        context.rapleifyDataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
     }
 
     suspend fun saveAppliedState(

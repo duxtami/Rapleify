@@ -21,26 +21,41 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BatteryFull
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DataSaverOn
 import androidx.compose.material.icons.rounded.DataUsage
+import androidx.compose.material.icons.rounded.DoNotDisturbOn
+import androidx.compose.material.icons.rounded.Hd
+import androidx.compose.material.icons.rounded.Headset
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NetworkCell
+import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SignalCellularAlt
-import androidx.compose.material.icons.rounded.SimCard
+import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material.icons.rounded.WifiCalling3
+import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -48,88 +63,104 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duxtami.rapleify.data.model.NetworkMode
 import com.duxtami.rapleify.data.model.ShizukuState
+import com.duxtami.rapleify.status.FontScalePreset
+import com.duxtami.rapleify.status.FontWeightPreset
+import com.duxtami.rapleify.status.StatusBarIconSlot
+import com.duxtami.rapleify.ui.components.ExpressiveActionRow
 import com.duxtami.rapleify.ui.components.ExpressiveCard
 import com.duxtami.rapleify.ui.components.ExpressiveToggleRow
 import com.duxtami.rapleify.ui.components.SectionHeader
-import com.duxtami.rapleify.ui.components.StatusBarPreviewCard
-import com.duxtami.rapleify.ui.components.StatusPill
 import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
+import com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
 @Composable
 fun CustomizeScreen(
     state: RapleifyUiState,
+    onOpenSettings: () -> Unit,
     onSelectSubId: (Int) -> Unit,
     onApplyMode: (NetworkMode) -> Unit,
     onToggleHideLtePlus: (Boolean) -> Unit,
     onToggleHideDataRatWhenOff: (Boolean) -> Unit,
+    onToggleStatusBarIcon: (StatusBarIconSlot, Boolean) -> Unit,
+    onShowAllIcons: () -> Unit,
+    onToggleBatteryPercent: (Boolean) -> Unit,
+    onToggleClockSeconds: (Boolean) -> Unit,
+    onSetFontWeight: (FontWeightPreset) -> Unit,
+    onSetFontScale: (FontScalePreset) -> Unit,
+    onResetTextStyle: () -> Unit,
     onRestoreDefaults: () -> Unit,
     onOpenLimitationSheet: () -> Unit
 ) {
     val context = LocalContext.current
-    val semantics = LocalSemanticColors.current
     val ready = state.shizukuState is ShizukuState.Ready && !state.isBusy
+    val shizukuConnected = state.shizukuState is ShizukuState.Ready
     val activeMode = state.appliedModeForCurrentBoot
+    val sb = state.statusBar
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        // Clean single-line header
         item {
-            Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 Text(
                     text = "Customize",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = "Granular network badge rules without touching signal bars.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                FilledTonalIconButton(
+                    onClick = onOpenSettings,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+                }
             }
         }
 
-        item {
-            StatusBarPreviewCard(
-                liveNetwork = state.liveNetwork,
-                appliedMode = activeMode
-            )
-        }
-
-        // Dual-SIM slot selector when multiple SIMs are detected
+        // Per-SIM selector for CarrierConfig rules
         if (state.simSlots.size > 1) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SectionHeader(title = "Target SIM")
-                    val simOptions = state.simSlots.map { it.subscriptionId } + com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL
-                    val selectedKey = if (state.isAllSimsSelected) {
-                        com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL
-                    } else {
-                        state.activeSubId
-                    }
+                    val simOptions = state.simSlots.map { it.subscriptionId } + ALL_SIMS_SENTINEL
+                    val selectedKey = if (state.isAllSimsSelected) ALL_SIMS_SENTINEL else state.activeSubId
                     StepsySegmentedPillRow(
                         options = simOptions,
                         selectedOption = selectedKey,
                         labelProvider = { id ->
-                            if (id == com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL) {
-                                "Both SIMs"
+                            if (id == ALL_SIMS_SENTINEL) {
+                                "Both"
                             } else {
                                 val slot = state.simSlots.firstOrNull { it.subscriptionId == id }
-                                if (slot != null) "SIM ${slot.slotIndex + 1} · ${slot.carrierName.take(8)}" else "SIM"
+                                if (slot != null) "SIM ${slot.slotIndex + 1} · ${slot.carrierName.take(6)}" else "SIM"
                             }
                         },
                         onSelect = onSelectSubId,
@@ -139,16 +170,13 @@ fun CustomizeScreen(
             }
         }
 
-        // Primary network technology modes
+        // Per-SIM network badge mode
         item {
             SectionHeader(
-                title = "Network technology",
+                title = "Network badge (per-SIM)",
                 trailing = {
                     if (state.isBusy) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp
-                        )
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
                     }
                 }
             )
@@ -180,14 +208,14 @@ fun CustomizeScreen(
             }
         }
 
-        // Extra real CarrierConfig flags
-        item { SectionHeader(title = "Additional indicator rules") }
+        // Per-SIM CarrierConfig toggles
+        item { SectionHeader(title = "Carrier rules (per-SIM)") }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 ExpressiveToggleRow(
-                    title = "Hide \"+\" on 4G+ / LTE+",
-                    subtitle = "Sets hide_lte_plus_data_icon_bool = true for cleaner LTE labels",
+                    title = "Hide 4G+ / LTE+",
+                    subtitle = "Keeps 4G/LTE label clean",
                     checked = state.prefs.hideLtePlus,
                     enabled = ready,
                     icon = Icons.Rounded.NetworkCell,
@@ -195,8 +223,8 @@ fun CustomizeScreen(
                     onCheckedChange = onToggleHideLtePlus
                 )
                 ExpressiveToggleRow(
-                    title = "Hide RAT badge when data is off",
-                    subtitle = "Sets always_show_data_rat_icon_bool = false (no effect while data is ON)",
+                    title = "Hide RAT when data off",
+                    subtitle = "Active only with data off",
                     checked = state.prefs.hideDataRatWhenOff,
                     enabled = ready,
                     icon = Icons.Rounded.DataUsage,
@@ -206,67 +234,165 @@ fun CustomizeScreen(
             }
         }
 
-        // Signal & system indicator guarantees
-        item { SectionHeader(title = "Always preserved") }
+        // Text size & weight (real system-wide Settings APIs that affect status bar instantly)
+        item {
+            SectionHeader(
+                title = "Text size & bold",
+                trailing = {
+                    if (shizukuConnected && (sb.fontWeightAdjustment != 0 || kotlin.math.abs(sb.fontScale - 1.0f) > 0.02f)) {
+                        TextButton(
+                            onClick = onResetTextStyle,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.height(24.dp)
+                        ) {
+                            Text("Reset", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            )
+        }
 
         item {
-            ExpressiveCard(shape = RoundedCornerShape(24.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shield,
-                        contentDescription = null,
-                        tint = semantics.success
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                ExpressiveCard(shape = groupItemShape(0, 4)) {
+                    Text(
+                        text = "Font weight",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Protected status bar indicators",
+                        text = "System-wide (incl. status bar)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    StepsySegmentedPillRow(
+                        options = FontWeightPreset.entries.toList(),
+                        selectedOption = FontWeightPreset.fromAdjustment(sb.fontWeightAdjustment),
+                        labelProvider = { it.label },
+                        enabled = shizukuConnected,
+                        onSelect = onSetFontWeight
+                    )
+                }
+
+                ExpressiveCard(shape = groupItemShape(1, 4)) {
+                    Text(
+                        text = "Text scale",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "System-wide (incl. status bar)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    StepsySegmentedPillRow(
+                        options = FontScalePreset.entries.toList(),
+                        selectedOption = FontScalePreset.fromScale(sb.fontScale),
+                        labelProvider = { it.label },
+                        enabled = shizukuConnected,
+                        onSelect = onSetFontScale
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Rapleify never writes icon_blacklist \"mobile\" or signal-strength threshold arrays (ssrsrp/rsrp). These indicators stay untouched in every mode:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+
+                ExpressiveToggleRow(
+                    title = "Battery percentage",
+                    subtitle = "Show % next to battery icon",
+                    checked = sb.showBatteryPercent,
+                    enabled = shizukuConnected,
+                    icon = Icons.Rounded.BatteryChargingFull,
+                    shape = groupItemShape(2, 4),
+                    onCheckedChange = onToggleBatteryPercent
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    StatusPill(
-                        label = "Signal bars",
-                        containerColor = semantics.successContainer,
-                        contentColor = semantics.success,
-                        leadingIcon = Icons.Rounded.SignalCellularAlt
-                    )
-                    StatusPill(
-                        label = "SIM",
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        leadingIcon = Icons.Rounded.SimCard
-                    )
-                    StatusPill(
-                        label = "Wi-Fi",
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        leadingIcon = Icons.Rounded.Wifi
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                StatusPill(
-                    label = "Battery & system icons",
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    leadingIcon = Icons.Rounded.BatteryFull
+
+                ExpressiveToggleRow(
+                    title = "Clock seconds",
+                    subtitle = "If ROM SystemUI supports",
+                    checked = sb.showClockSeconds,
+                    enabled = shizukuConnected,
+                    icon = Icons.Rounded.Schedule,
+                    shape = groupItemShape(3, 4),
+                    onCheckedChange = onToggleClockSeconds
                 )
             }
         }
 
-        // Read-back verification box
+        // Network & call icons (icon_blacklist)
+        item {
+            SectionHeader(
+                title = "Network icons",
+                trailing = {
+                    if (shizukuConnected && sb.hiddenSlots.isNotEmpty()) {
+                        TextButton(
+                            onClick = onShowAllIcons,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.height(24.dp)
+                        ) {
+                            Text("Show all", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            )
+        }
+
+        item {
+            val slots = StatusBarIconSlot.networkSlots
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                slots.forEachIndexed { index, slot ->
+                    ExpressiveToggleRow(
+                        title = slot.title,
+                        subtitle = slot.subtitle,
+                        checked = sb.isHidden(slot),
+                        enabled = shizukuConnected,
+                        icon = slotIcon(slot),
+                        shape = groupItemShape(index, slots.size),
+                        onCheckedChange = { hidden -> onToggleStatusBarIcon(slot, hidden) }
+                    )
+                }
+            }
+        }
+
+        // System status bar icons (icon_blacklist)
+        item { SectionHeader(title = "System icons") }
+
+        item {
+            val slots = StatusBarIconSlot.systemSlots
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                slots.forEachIndexed { index, slot ->
+                    ExpressiveToggleRow(
+                        title = slot.title,
+                        subtitle = slot.subtitle,
+                        checked = sb.isHidden(slot),
+                        enabled = shizukuConnected,
+                        icon = slotIcon(slot),
+                        shape = groupItemShape(index, slots.size),
+                        onCheckedChange = { hidden -> onToggleStatusBarIcon(slot, hidden) }
+                    )
+                }
+            }
+        }
+
+        // Honest Shizuku boundary link (single clean row)
+        item {
+            ExpressiveActionRow(
+                title = "Status-bar-only & per-SIM limits",
+                subtitle = "Why some SystemUI tweaks need root",
+                icon = Icons.Rounded.Lock,
+                shape = groupItemShape(0, 1),
+                onClick = onOpenLimitationSheet
+            )
+        }
+
+        // Read-back verification box (shown only after an apply)
         val lastResult = state.lastApplyResult
         val readBack = lastResult?.readBackSummary
         if (lastResult != null && readBack != null) {
@@ -279,15 +405,11 @@ fun CustomizeScreen(
                     append(readBack)
                 }
                 val openShareSheet = {
-                    shareLogText(
-                        context = context,
-                        subject = "Rapleify Read-Back Log",
-                        body = fullLog
-                    )
+                    shareLogText(context, "Rapleify Read-Back Log", fullLog)
                 }
                 ExpressiveCard(
                     modifier = Modifier.clickable(onClick = openShareSheet),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     shape = RoundedCornerShape(22.dp)
                 ) {
                     Row(
@@ -295,31 +417,22 @@ fun CustomizeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Last Telephony read-back",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Tap log to share",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        IconButton(onClick = openShareSheet, modifier = Modifier.size(32.dp)) {
-                            Icon(
-                                imageVector = Icons.Rounded.Share,
-                                contentDescription = "Share read-back log",
-                                modifier = Modifier.size(18.dp)
-                            )
+                        Text(
+                            text = "Last read-back",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        IconButton(onClick = openShareSheet, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Rounded.Share, contentDescription = "Share log", modifier = Modifier.size(16.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(max = 260.dp)
+                            .heightIn(max = 220.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
                         Text(
@@ -336,29 +449,50 @@ fun CustomizeScreen(
             }
         }
 
-        // Restore defaults CTA
+        // Restore CarrierConfig defaults
         item {
             FilledTonalButton(
                 onClick = onRestoreDefaults,
                 enabled = ready,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp),
+                    .height(52.dp),
                 shape = CircleShape,
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
-                Icon(imageVector = Icons.Rounded.Restore, contentDescription = null)
+                Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Restore original carrier indicator",
-                    style = MaterialTheme.typography.labelLarge
+                    text = "Restore carrier defaults",
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1
                 )
             }
         }
     }
+}
+
+private fun slotIcon(slot: StatusBarIconSlot): ImageVector = when (slot) {
+    StatusBarIconSlot.VOLTE -> Icons.Rounded.Hd
+    StatusBarIconSlot.VOWIFI -> Icons.Rounded.WifiCalling3
+    StatusBarIconSlot.VONR -> Icons.Rounded.NetworkCell
+    StatusBarIconSlot.WIFI -> Icons.Rounded.Wifi
+    StatusBarIconSlot.MOBILE -> Icons.Rounded.SignalCellularAlt
+    StatusBarIconSlot.CLOCK -> Icons.Rounded.Schedule
+    StatusBarIconSlot.BATTERY -> Icons.Rounded.BatteryChargingFull
+    StatusBarIconSlot.BLUETOOTH -> Icons.Rounded.Bluetooth
+    StatusBarIconSlot.ALARM -> Icons.Rounded.Alarm
+    StatusBarIconSlot.NFC -> Icons.Rounded.Nfc
+    StatusBarIconSlot.VPN -> Icons.Rounded.VpnKey
+    StatusBarIconSlot.ROTATE -> Icons.Rounded.ScreenRotation
+    StatusBarIconSlot.HOTSPOT -> Icons.Rounded.WifiTethering
+    StatusBarIconSlot.DATA_SAVER -> Icons.Rounded.DataSaverOn
+    StatusBarIconSlot.HEADSET -> Icons.Rounded.Headset
+    StatusBarIconSlot.CAST -> Icons.Rounded.Cast
+    StatusBarIconSlot.ZEN -> Icons.Rounded.DoNotDisturbOn
 }
 
 @Composable
@@ -370,7 +504,6 @@ private fun ModeOptionRow(
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    val context = LocalContext.current
     val semantics = LocalSemanticColors.current
     val bg by animateColorAsState(
         targetValue = when {
@@ -398,28 +531,28 @@ private fun ModeOptionRow(
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Live miniature badge example: e.g. "5G+" / "5G" / "Hidden"
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (mode.isSupportedViaShizuku) Color(0xFF000000) else semantics.warningContainer,
-                modifier = Modifier.width(66.dp)
+                shape = RoundedCornerShape(12.dp),
+                color = if (mode.isSupportedViaShizuku) Color.Black else semantics.warningContainer,
+                modifier = Modifier.width(62.dp)
             ) {
                 Box(
-                    modifier = Modifier.padding(vertical = 10.dp),
+                    modifier = Modifier.padding(vertical = 9.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (mode.isSupportedViaShizuku) {
                         Text(
                             text = "${mode.previewBadge} ▮▮",
                             color = if (selected) Color(0xFF9CC596) else Color(0xFFF0F0F0),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Lock,
                             contentDescription = "Locked",
                             tint = semantics.warning,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
@@ -428,40 +561,23 @@ private fun ModeOptionRow(
             Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = mode.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = if (mode.isSupportedViaShizuku && enabled) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else if (!mode.isSupportedViaShizuku) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                        }
-                    )
-                    if (!mode.isSupportedViaShizuku) {
-                        Surface(
-                            shape = CircleShape,
-                            color = semantics.warningContainer
-                        ) {
-                            Text(
-                                text = "Root only",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = semantics.warning,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = mode.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (enabled || !mode.isSupportedViaShizuku) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(
                     text = mode.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
@@ -471,13 +587,18 @@ private fun ModeOptionRow(
                 Icon(
                     imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                     contentDescription = if (selected) "Active" else "Select",
-                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    tint = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    }
                 )
             } else {
                 Text(
-                    text = "Why?",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = semantics.warning
+                    text = "Root",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = semantics.warning,
+                    maxLines = 1
                 )
             }
         }

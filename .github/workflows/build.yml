@@ -120,10 +120,12 @@ jobs:
           - Per-SIM controls (\`SIM 1\`, \`SIM 2\`, \`Both\`)
           - Real status bar controls: 17 \`icon_blacklist\` toggles, system font weight & scale, battery %, clock seconds
           - Minimal monochrome OLED UI, zero outlines, zero dividers, new solid-black \`5G\` icon
+          - Direct link to source code in Settings (\`github.com/duxtami/Rapleify\`)
 
-          ### Checksum
+          ### Verification
           \`\`\`
-          SHA-256: ${SHA_VAL}
+          APK SHA-256: ${SHA_VAL}
+          Cert SHA-256: 33:D0:2D:9D:77:D3:D8:1E:9C:3B:CA:78:A0:88:68:9E:02:91:D7:BB:E5:08:53:A7:BB:C8:41:C3:60:66:65:A4
           \`\`\`
           EOF
           )"

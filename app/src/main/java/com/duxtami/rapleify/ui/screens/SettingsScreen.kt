@@ -1,5 +1,7 @@
 package com.duxtami.rapleify.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.FilledTonalIconButton
@@ -23,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -36,6 +40,8 @@ import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
+private const val GITHUB_REPO_URL = "https://github.com/duxtami/Rapleify"
+
 @Composable
 fun SettingsScreen(
     state: RapleifyUiState,
@@ -43,12 +49,14 @@ fun SettingsScreen(
     onSetThemeMode: (ThemeMode) -> Unit,
     onOpenLimitationSheet: () -> Unit
 ) {
+    val context = LocalContext.current
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Stepsy-style back header
+        // Minimal back header
         item {
             Row(
                 modifier = Modifier
@@ -101,7 +109,7 @@ fun SettingsScreen(
             }
         }
 
-        // About (moved inside Settings, zero dividers, zero outlines)
+        // About (zero dividers, zero outlines)
         item { SectionHeader(title = "About") }
 
         item {
@@ -134,19 +142,32 @@ fun SettingsScreen(
             }
         }
 
-        // Technical & Licenses
+        // Technical, Source & Licenses
         item { SectionHeader(title = "Technical") }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 ExpressiveActionRow(
+                    title = "Source code",
+                    subtitle = "github.com/duxtami/Rapleify",
+                    icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    shape = groupItemShape(0, 3),
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_REPO_URL))
+                            )
+                        }
+                    }
+                )
+                ExpressiveActionRow(
                     title = "SystemUI limits",
                     subtitle = "Non-root boundaries",
                     icon = Icons.Rounded.Verified,
-                    shape = groupItemShape(0, 2),
+                    shape = groupItemShape(1, 3),
                     onClick = onOpenLimitationSheet
                 )
-                ExpressiveCard(shape = groupItemShape(1, 2)) {
+                ExpressiveCard(shape = groupItemShape(2, 3)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)

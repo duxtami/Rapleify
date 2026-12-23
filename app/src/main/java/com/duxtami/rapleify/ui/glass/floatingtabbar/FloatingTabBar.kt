@@ -1679,7 +1679,7 @@ private fun Tab(
         // position without growing the Column's measured height and gets it
         // clipped by the tab bar's own bounds.
         verticalArrangement = if (showTitle) {
-            Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
+            Arrangement.spacedBy(1.dp, Alignment.CenterVertically)
         } else {
             Arrangement.Center
         },

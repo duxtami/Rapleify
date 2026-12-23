@@ -181,8 +181,8 @@ fun RapleifyGlassNavBar(
                         accessoryBackgroundColor = backgroundColor
                     ),
                     sizes = FloatingTabBarDefaults.sizes(
-                        tabBarContentPadding = PaddingValues(vertical = 6.dp, horizontal = 6.dp),
-                        tabExpandedContentPadding = PaddingValues(vertical = 10.dp, horizontal = 8.dp),
+                        tabBarContentPadding = PaddingValues(vertical = 5.dp, horizontal = 5.dp),
+                        tabExpandedContentPadding = PaddingValues(vertical = 7.dp, horizontal = 7.dp),
                         tabInlineContentPadding = PaddingValues(8.dp),
                         tabWidth = tabWidth
                     ),
@@ -203,7 +203,7 @@ fun RapleifyGlassNavBar(
                                     text = item.label,
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 11.sp,
-                                        lineHeight = 14.sp,
+                                        lineHeight = 13.sp,
                                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                                     ),
                                     color = itemColor,

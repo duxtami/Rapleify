@@ -7,9 +7,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -50,10 +53,11 @@ fun SettingsScreen(
     onOpenLimitationSheet: () -> Unit
 ) {
     val context = LocalContext.current
+    val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = navBarInset + 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Minimal back header
@@ -191,6 +195,9 @@ fun SettingsScreen(
                             "• HiddenApiBypass (Apache 2.0)\n" +
                             "• Compose, Material 3 & DataStore (Apache 2.0)\n" +
                             "• Google Sans Flex (SIL OFL 1.1)\n" +
+                            "• Brik liquid glass nav bar (Hotaro26, Apache 2.0)\n" +
+                            "• backdrop & Capsule (Kyant0, Apache 2.0)\n" +
+                            "• compose-floating-tab-bar (Elyes Mansour, Apache 2.0)\n" +
                             "• CarrierVanityName (nullbytepl) — custom carrier name inspiration",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

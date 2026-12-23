@@ -114,7 +114,10 @@ jobs:
           *(If you were on an older debug-signed test build, uninstall it once before installing this release.)*
 
           ### What's included
-          - **New:** Custom carrier provider name override (per-SIM) — credit to [\`nullbytepl/CarrierVanityName\`](https://github.com/nullbytepl/CarrierVanityName) for the OG idea
+          - **New:** Floating **Liquid Glass** bottom navigation tabs with real-time backdrop blur and lens refraction (Android 12+, AGSL lens on Android 13+), with clean monochrome fallback on older/low-RAM devices
+          - **New:** **Navigation tabs** option in **Settings → Appearance** to switch between \`Liquid glass\` and \`Normal\` standard tabs anytime
+          - Refined floating tab bar height and removed the glow halo around selected tab labels
+          - Custom carrier provider name override (per-SIM) — credit to [\`nullbytepl/CarrierVanityName\`](https://github.com/nullbytepl/CarrierVanityName) for the OG idea
           - Hide only the \`+\` in \`5G+\` / \`5G++\` (keeps \`5G\` and signal bars untouched)
           - Tested working on **Nothing Phone (2a) Plus (Nothing OS 4.1, Android 16)** including proprietary \`nt_*\` rules
           - Shizuku Shell Bridge (\`Shizuku.newProcess()\`) + Android 16 \`UiAutomation\` broker path

@@ -1,0 +1,3 @@
+- Added floating Liquid Glass bottom navigation tabs with real-time backdrop blur and refraction (Android 12+, AGSL lens on Android 13+)
+- Refined tab bar height and removed the glow halo around selected tab text
+- Added a Navigation tabs toggle in Settings (Appearance) to switch between Liquid glass and Normal tabs

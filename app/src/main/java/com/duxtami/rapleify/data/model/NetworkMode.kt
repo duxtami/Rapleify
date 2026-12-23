@@ -64,3 +64,13 @@ enum class ThemeMode(val key: String, val label: String) {
             entries.firstOrNull { it.key == key } ?: SYSTEM
     }
 }
+
+enum class NavBarStyle(val key: String, val label: String) {
+    LIQUID_GLASS("liquid_glass", "Liquid glass"),
+    NORMAL("normal", "Normal");
+
+    companion object {
+        fun fromKey(key: String?): NavBarStyle =
+            entries.firstOrNull { it.key == key } ?: LIQUID_GLASS
+    }
+}

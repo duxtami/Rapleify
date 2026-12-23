@@ -1512,10 +1512,6 @@ private fun SharedTransitionScope.ExpandedTabs(
                             shape = { shapes.tabShape },
                             effects = {
                                 val progress = dampedDragAnimation.pressProgress
-                                // Soft frosted puck at rest (constant blur), deepening
-                                //
-                                blur(3f.dp.toPx() * (1f - progress))
-
                                 // Refraction is weakest at REST and deepens while the
                                 // puck is held and dragged: at rest the sharp overlay
                                 // icon sits on top at full alpha, and any real bend
@@ -1683,7 +1679,7 @@ private fun Tab(
         // position without growing the Column's measured height and gets it
         // clipped by the tab bar's own bounds.
         verticalArrangement = if (showTitle) {
-            Arrangement.spacedBy((-2).dp, Alignment.CenterVertically)
+            Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
         } else {
             Arrangement.Center
         },

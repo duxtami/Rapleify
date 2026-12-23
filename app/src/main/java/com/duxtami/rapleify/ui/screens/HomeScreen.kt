@@ -72,10 +72,16 @@ fun HomeScreen(
     val appliedMode = state.appliedModeForCurrentBoot
 
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val isGlassNav = state.prefs.navBarStyle == com.duxtami.rapleify.data.model.NavBarStyle.LIQUID_GLASS
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = navBarInset + 104.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 16.dp,
+            bottom = if (isGlassNav) navBarInset + 116.dp else 24.dp
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Minimal top header: "Home" + Settings button (no logo, no app name, no refresh)

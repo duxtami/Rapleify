@@ -74,6 +74,7 @@ data class RapleifyPreferences(
     val customCarrierName: String = "",
     val selectedSubId: Int = -1,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val navBarStyle: NavBarStyle = NavBarStyle.LIQUID_GLASS,
     val lastAppliedBootId: String = "",
     val lastAppliedModeKey: String = NetworkMode.ORIGINAL.key,
     val lastAppliedSubId: Int = -1,

@@ -20,9 +20,15 @@ import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -33,12 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.ui.components.TechnicalLimitationSheet
 import com.duxtami.rapleify.ui.glass.GlassNavItem
 import com.duxtami.rapleify.ui.glass.LocalAppBackdrop
@@ -122,38 +130,16 @@ fun RapleifyApp(
         }
     }
 
-    CompositionLocalProvider(
-        LocalAppBackdrop provides appBackdrop,
-        LocalGlassEffectConfig provides glassConfig
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+    val isGlassNav = state.prefs.navBarStyle == NavBarStyle.LIQUID_GLASS
+
+    val navContent: @Composable (Modifier) -> Unit = { navModifier ->
+        NavHost(
+            navController = navController,
+            startDestination = RapleifyTab.HOME.route,
+            modifier = navModifier,
+            enterTransition = { fadeIn(tween(180)) },
+            exitTransition = { fadeOut(tween(120)) }
         ) {
-            // Content layer recorded into appBackdrop so the floating glass nav bar
-            // blurs and refracts scrolling cards in real time.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background)
-                    .then(
-                        if (useGlassBackdrop && showBottomBar) {
-                            Modifier.layerBackdrop(appBackdrop)
-                        } else {
-                            Modifier
-                        }
-                    )
-            ) {
-                NavHost(
-                    navController = navController,
-                    startDestination = RapleifyTab.HOME.route,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .statusBarsPadding(),
-                    enterTransition = { fadeIn(tween(180)) },
-                    exitTransition = { fadeOut(tween(120)) }
-                ) {
             composable(RapleifyTab.HOME.route) {
                 HomeScreen(
                     state = state,
@@ -221,38 +207,115 @@ fun RapleifyApp(
                     state = state,
                     onBack = { navController.popBackStack() },
                     onSetThemeMode = viewModel::setThemeMode,
+                    onSetNavBarStyle = viewModel::setNavBarStyle,
                     onOpenLimitationSheet = viewModel::openLimitationSheet
                 )
             }
-                }
-            }
+        }
+    }
 
-            AnimatedVisibility(
-                visible = showBottomBar,
-                enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it / 2 },
-                exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 2 },
-                modifier = Modifier.align(Alignment.BottomCenter)
+    if (isGlassNav) {
+        CompositionLocalProvider(
+            LocalAppBackdrop provides appBackdrop,
+            LocalGlassEffectConfig provides glassConfig
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
             ) {
-                RapleifyGlassNavBar(
-                    items = navItems,
-                    selectedIndex = selectedTabIndex,
-                    onItemSelected = { index ->
-                        RapleifyTab.entries.getOrNull(index)?.let(navigateToTab)
-                    }
+                // Content layer recorded into appBackdrop so the floating glass nav bar
+                // blurs and refracts scrolling cards in real time.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background)
+                        .then(
+                            if (useGlassBackdrop && showBottomBar) {
+                                Modifier.layerBackdrop(appBackdrop)
+                            } else {
+                                Modifier
+                            }
+                        )
+                ) {
+                    navContent(
+                        Modifier
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                    )
+                }
+
+                AnimatedVisibility(
+                    visible = showBottomBar,
+                    enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it / 2 },
+                    exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 2 },
+                    modifier = Modifier.align(Alignment.BottomCenter)
+                ) {
+                    RapleifyGlassNavBar(
+                        items = navItems,
+                        selectedIndex = selectedTabIndex,
+                        onItemSelected = { index ->
+                            RapleifyTab.entries.getOrNull(index)?.let(navigateToTab)
+                        }
+                    )
+                }
+
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            bottom = if (showBottomBar) 100.dp else 16.dp
+                        )
                 )
             }
-
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = if (showBottomBar) 92.dp else 16.dp
-                    )
-            )
+        }
+    } else {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = {
+                if (showBottomBar) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        tonalElevation = 0.dp
+                    ) {
+                        RapleifyTab.entries.forEach { tab ->
+                            val selected = currentRoute == tab.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { navigateToTab(tab) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    indicatorColor = MaterialTheme.colorScheme.primary,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                        contentDescription = tab.label
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = tab.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            navContent(Modifier.padding(innerPadding))
         }
     }
 

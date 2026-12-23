@@ -16,6 +16,7 @@ import com.duxtami.rapleify.data.model.NetworkMode
 import com.duxtami.rapleify.data.model.RapleifyPreferences
 import com.duxtami.rapleify.data.model.ShizukuState
 import com.duxtami.rapleify.data.model.SimSlotInfo
+import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.ThemeMode
 import com.duxtami.rapleify.status.FontScalePreset
 import com.duxtami.rapleify.status.FontWeightPreset
@@ -214,6 +215,10 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { prefsRepo.saveThemeMode(mode) }
+    }
+
+    fun setNavBarStyle(style: NavBarStyle) {
+        viewModelScope.launch { prefsRepo.saveNavBarStyle(style) }
     }
 
     fun openLimitationSheet() {

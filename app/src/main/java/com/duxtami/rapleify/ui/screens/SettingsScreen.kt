@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.duxtami.rapleify.BuildConfig
+import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.ThemeMode
 import com.duxtami.rapleify.ui.components.ExpressiveActionRow
 import com.duxtami.rapleify.ui.components.ExpressiveCard
@@ -50,6 +51,7 @@ fun SettingsScreen(
     state: RapleifyUiState,
     onBack: () -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
+    onSetNavBarStyle: (NavBarStyle) -> Unit,
     onOpenLimitationSheet: () -> Unit
 ) {
     val context = LocalContext.current
@@ -91,25 +93,49 @@ fun SettingsScreen(
             }
         }
 
-        // Theme (pure monochrome — no wallpaper dynamic color option)
+        // Appearance (theme + navigation tab style)
         item { SectionHeader(title = "Appearance") }
 
         item {
-            ExpressiveCard(shape = groupItemShape(0, 1)) {
-                Text(
-                    text = "Theme",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                StepsySegmentedPillRow(
-                    options = ThemeMode.entries.toList(),
-                    selectedOption = state.prefs.themeMode,
-                    labelProvider = { it.label },
-                    onSelect = onSetThemeMode
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                ExpressiveCard(shape = groupItemShape(0, 2)) {
+                    Text(
+                        text = "Theme",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    StepsySegmentedPillRow(
+                        options = ThemeMode.entries.toList(),
+                        selectedOption = state.prefs.themeMode,
+                        labelProvider = { it.label },
+                        onSelect = onSetThemeMode
+                    )
+                }
+                ExpressiveCard(shape = groupItemShape(1, 2)) {
+                    Text(
+                        text = "Navigation tabs",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Switch between floating liquid glass and standard tabs",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    StepsySegmentedPillRow(
+                        options = NavBarStyle.entries.toList(),
+                        selectedOption = state.prefs.navBarStyle,
+                        labelProvider = { it.label },
+                        onSelect = onSetNavBarStyle
+                    )
+                }
             }
         }
 

@@ -26,17 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.BugReport
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Share
+import com.duxtami.rapleify.ui.theme.PhosphorIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -84,13 +74,13 @@ fun ShizukuScreen(
     val adbCommand = stringResource(R.string.shizuku_setup_adb_command)
 
     val statusStyle = when (state.shizukuState) {
-        is ShizukuState.Ready -> Triple(Icons.Rounded.CheckCircle, semantics.success, semantics.successContainer)
+        is ShizukuState.Ready -> Triple(PhosphorIcons.CheckCircleFill, semantics.success, semantics.successContainer)
         is ShizukuState.NeedsPermission, ShizukuState.Stopped ->
-            Triple(Icons.Rounded.Info, semantics.warning, semantics.warningContainer)
+            Triple(PhosphorIcons.InfoFill, semantics.warning, semantics.warningContainer)
         is ShizukuState.NotInstalled, is ShizukuState.PermissionDenied, is ShizukuState.Error ->
-            Triple(Icons.Rounded.ErrorOutline, semantics.danger, semantics.dangerContainer)
+            Triple(PhosphorIcons.WarningCircleFill, semantics.danger, semantics.dangerContainer)
         ShizukuState.Checking -> Triple(
-            Icons.Rounded.Security,
+            PhosphorIcons.ShieldCheckFill,
             MaterialTheme.colorScheme.onSurfaceVariant,
             MaterialTheme.colorScheme.surfaceContainerHigh
         )
@@ -132,7 +122,7 @@ fun ShizukuScreen(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
-                    Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+                    Icon(PhosphorIcons.GearSixFill, contentDescription = "Settings")
                 }
             }
         }
@@ -233,7 +223,7 @@ fun ShizukuScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = CircleShape
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.size(16.dp))
+                            Icon(PhosphorIcons.ArrowSquareOut, null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Get Shizuku", maxLines = 1)
                         }
@@ -263,7 +253,7 @@ fun ShizukuScreen(
                                     contentColor = MaterialTheme.colorScheme.onPrimary
                                 )
                             ) {
-                                Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(16.dp))
+                                Icon(PhosphorIcons.ArrowsClockwise, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Reconnect", maxLines = 1)
                             }
@@ -346,7 +336,7 @@ fun ShizukuScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Inspecting…", maxLines = 1)
                     } else {
-                        Icon(Icons.Rounded.BugReport, null, modifier = Modifier.size(16.dp))
+                        Icon(PhosphorIcons.BugFill, null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Run diagnostics", maxLines = 1)
                     }
@@ -387,7 +377,7 @@ fun ShizukuScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(onClick = openShareSheet, modifier = Modifier.size(28.dp)) {
-                                    Icon(Icons.Rounded.Share, contentDescription = "Share", modifier = Modifier.size(15.dp))
+                                    Icon(PhosphorIcons.Export, contentDescription = "Share", modifier = Modifier.size(15.dp))
                                 }
                                 IconButton(
                                     onClick = {
@@ -397,7 +387,7 @@ fun ShizukuScreen(
                                     },
                                     modifier = Modifier.size(28.dp)
                                 ) {
-                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(15.dp))
+                                    Icon(PhosphorIcons.Copy, contentDescription = "Copy", modifier = Modifier.size(15.dp))
                                 }
                             }
                             Spacer(modifier = Modifier.height(6.dp))
@@ -490,7 +480,7 @@ fun ShizukuScreen(
                                     cm.setPrimaryClip(ClipData.newPlainText("Shizuku ADB Command", adbCommand))
                                     onNotify("Copied.")
                                 }) {
-                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
+                                    Icon(PhosphorIcons.Copy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
                                 }
                             }
                         }

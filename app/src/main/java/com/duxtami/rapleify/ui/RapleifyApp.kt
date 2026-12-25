@@ -13,13 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Tune
+import com.duxtami.rapleify.ui.theme.PhosphorIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -73,9 +67,9 @@ private enum class RapleifyTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    HOME("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    CUSTOMIZE("customize", "Customize", Icons.Rounded.Tune, Icons.Outlined.Tune),
-    SHIZUKU("shizuku", "Shizuku", Icons.Rounded.Security, Icons.Outlined.Security)
+    HOME("home", "Home", PhosphorIcons.HouseFill, PhosphorIcons.House),
+    CUSTOMIZE("customize", "Customize", PhosphorIcons.SlidersHorizontalFill, PhosphorIcons.SlidersHorizontal),
+    SHIZUKU("shizuku", "Shizuku", PhosphorIcons.ShieldCheckFill, PhosphorIcons.ShieldCheck)
 }
 
 @Composable

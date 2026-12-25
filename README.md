@@ -97,6 +97,7 @@ Release builds fall back to your local debug keystore automatically if `RELEASE_
 - [CarrierVanityName](https://github.com/nullbytepl/CarrierVanityName) by `nullbytepl` — inspiration for the custom carrier name override feature
 - Jetpack Compose, Material 3, Navigation & DataStore — Apache 2.0
 - Google Sans Flex — SIL Open Font License 1.1
+- [Phosphor Icons](https://github.com/phosphor-icons/core) — MIT License
 
 ---
 

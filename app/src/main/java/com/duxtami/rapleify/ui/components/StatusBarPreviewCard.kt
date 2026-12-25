@@ -19,9 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.BatteryFull
-import androidx.compose.material.icons.rounded.Wifi
+import com.duxtami.rapleify.ui.theme.PhosphorIcons
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -188,7 +186,7 @@ fun StatusBarPreviewCard(
 
                         if (liveNetwork.isOnWifi) {
                             Icon(
-                                imageVector = Icons.Rounded.Wifi,
+                                imageVector = PhosphorIcons.WifiHigh,
                                 contentDescription = "Wi-Fi active",
                                 tint = Color(0xFFF0F0F0),
                                 modifier = Modifier.size(16.dp)
@@ -196,7 +194,7 @@ fun StatusBarPreviewCard(
                         }
 
                         Icon(
-                            imageVector = Icons.Rounded.BatteryFull,
+                            imageVector = PhosphorIcons.BatteryFullFill,
                             contentDescription = "Battery",
                             tint = Color(0xFFF0F0F0),
                             modifier = Modifier.size(17.dp)

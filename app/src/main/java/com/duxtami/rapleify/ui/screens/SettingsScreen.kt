@@ -15,11 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Verified
+import com.duxtami.rapleify.ui.theme.PhosphorIcons
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -79,7 +75,7 @@ fun SettingsScreen(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        imageVector = PhosphorIcons.ArrowLeft,
                         contentDescription = "Back"
                     )
                 }
@@ -180,7 +176,7 @@ fun SettingsScreen(
                 ExpressiveActionRow(
                     title = "Source code",
                     subtitle = "github.com/duxtami/Rapleify",
-                    icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    icon = PhosphorIcons.ArrowSquareOut,
                     shape = groupItemShape(0, 3),
                     onClick = {
                         runCatching {
@@ -193,7 +189,7 @@ fun SettingsScreen(
                 ExpressiveActionRow(
                     title = "SystemUI limits",
                     subtitle = "Non-root boundaries",
-                    icon = Icons.Rounded.Verified,
+                    icon = PhosphorIcons.SealCheckFill,
                     shape = groupItemShape(1, 3),
                     onClick = onOpenLimitationSheet
                 )
@@ -203,7 +199,7 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Code,
+                            imageVector = PhosphorIcons.Code,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -221,6 +217,7 @@ fun SettingsScreen(
                             "• HiddenApiBypass (Apache 2.0)\n" +
                             "• Compose, Material 3 & DataStore (Apache 2.0)\n" +
                             "• Google Sans Flex (SIL OFL 1.1)\n" +
+                            "• Phosphor Icons (MIT)\n" +
                             "• Brik liquid glass nav bar (Hotaro26, Apache 2.0)\n" +
                             "• backdrop & Capsule (Kyant0, Apache 2.0)\n" +
                             "• compose-floating-tab-bar (Elyes Mansour, Apache 2.0)\n" +

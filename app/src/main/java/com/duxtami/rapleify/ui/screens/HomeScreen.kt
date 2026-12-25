@@ -21,14 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CellTower
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Share
+import com.duxtami.rapleify.ui.theme.PhosphorIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -108,7 +101,7 @@ fun HomeScreen(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Settings,
+                        imageVector = PhosphorIcons.GearSixFill,
                         contentDescription = "Settings"
                     )
                 }
@@ -127,7 +120,7 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.RestartAlt,
+                            imageVector = PhosphorIcons.ArrowCounterClockwise,
                             contentDescription = null,
                             tint = semantics.warning
                         )
@@ -208,7 +201,7 @@ fun HomeScreen(
                             label = "Shizuku",
                             containerColor = shizukuColor.second,
                             contentColor = shizukuColor.first,
-                            leadingIcon = Icons.Rounded.Security
+                            leadingIcon = PhosphorIcons.ShieldCheckFill
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Column {
@@ -268,7 +261,7 @@ fun HomeScreen(
                             label = "Network",
                             containerColor = semantics.infoContainer,
                             contentColor = semantics.info,
-                            leadingIcon = Icons.Rounded.CellTower
+                            leadingIcon = PhosphorIcons.CellTowerFill
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Column {
@@ -375,9 +368,9 @@ fun HomeScreen(
         state.lastApplyResult?.let { res ->
             item {
                 val icon = when {
-                    res.isPending -> Icons.Rounded.RestartAlt
-                    res.success -> Icons.Rounded.CheckCircle
-                    else -> Icons.Rounded.ErrorOutline
+                    res.isPending -> PhosphorIcons.ArrowCounterClockwise
+                    res.success -> PhosphorIcons.CheckCircleFill
+                    else -> PhosphorIcons.WarningCircleFill
                 }
                 val tint = when {
                     res.isPending -> semantics.warning
@@ -438,7 +431,7 @@ fun HomeScreen(
                         }
                         if (canShare) {
                             Icon(
-                                imageVector = Icons.Rounded.Share,
+                                imageVector = PhosphorIcons.Export,
                                 contentDescription = "Share log",
                                 tint = tint,
                                 modifier = Modifier.size(16.dp)

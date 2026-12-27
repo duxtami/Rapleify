@@ -13,12 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -31,13 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duxtami.rapleify.ui.theme.AppIcon
+import com.duxtami.rapleify.ui.theme.AppSymbol
 
 /** Borderless segmented container corner geometry matching the Stepsy + grouped-card aesthetic. */
 fun groupItemShape(index: Int, count: Int): Shape {
@@ -104,7 +104,7 @@ fun StatusPill(
     label: String,
     containerColor: Color,
     contentColor: Color,
-    leadingIcon: ImageVector? = null,
+    leadingIcon: AppSymbol? = null,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -118,8 +118,8 @@ fun StatusPill(
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             if (leadingIcon != null) {
-                Icon(
-                    imageVector = leadingIcon,
+                AppIcon(
+                    symbol = leadingIcon,
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(14.dp)
@@ -159,6 +159,7 @@ fun <T> StepsySegmentedPillRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .selectableGroup()
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -186,7 +187,7 @@ fun <T> StepsySegmentedPillRow(
                     modifier = Modifier
                         .weight(1f)
                         .clip(CircleShape)
-                        .clickable(enabled = enabled) {
+                        .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onSelect(option)
                         },
@@ -220,7 +221,7 @@ fun ExpressiveToggleRow(
     subtitle: String,
     checked: Boolean,
     enabled: Boolean = true,
-    icon: ImageVector,
+    icon: AppSymbol,
     shape: Shape,
     onCheckedChange: (Boolean) -> Unit
 ) {
@@ -261,8 +262,8 @@ fun ExpressiveToggleRow(
                 modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
+                    AppIcon(
+                        symbol = icon,
                         contentDescription = null,
                         tint = if (checked && enabled) {
                             MaterialTheme.colorScheme.onPrimary
@@ -324,8 +325,8 @@ fun ExpressiveToggleRow(
                 ),
                 thumbContent = if (checked) {
                     {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
+                        AppIcon(
+                            symbol = AppSymbol.Check,
                             contentDescription = null,
                             modifier = Modifier.size(SwitchDefaults.IconSize)
                         )
@@ -340,7 +341,7 @@ fun ExpressiveToggleRow(
 fun ExpressiveActionRow(
     title: String,
     subtitle: String,
-    icon: ImageVector,
+    icon: AppSymbol,
     shape: Shape,
     iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     iconTint: Color = MaterialTheme.colorScheme.onSurface,
@@ -371,8 +372,8 @@ fun ExpressiveActionRow(
                 modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
+                    AppIcon(
+                        symbol = icon,
                         contentDescription = null,
                         tint = iconTint,
                         modifier = Modifier.size(19.dp)
@@ -416,8 +417,8 @@ fun ExpressiveActionRow(
             }
 
             Spacer(modifier = Modifier.width(4.dp))
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
+            AppIcon(
+                symbol = AppSymbol.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.duxtami.rapleify.data.model.AppFont
+import com.duxtami.rapleify.data.model.IconStyle
 import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.NetworkMode
 import com.duxtami.rapleify.data.model.RapleifyPreferences
@@ -28,6 +30,8 @@ class PreferencesRepository(private val context: Context) {
         val SELECTED_SUB_ID = intPreferencesKey("selected_sub_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
+        val ICON_STYLE = stringPreferencesKey("icon_style")
+        val APP_FONT = stringPreferencesKey("app_font")
         val LAST_APPLIED_BOOT_ID = stringPreferencesKey("last_applied_boot_id")
         val LAST_APPLIED_MODE = stringPreferencesKey("last_applied_mode")
         val LAST_APPLIED_SUB_ID = intPreferencesKey("last_applied_sub_id")
@@ -45,6 +49,8 @@ class PreferencesRepository(private val context: Context) {
             selectedSubId = prefs[Keys.SELECTED_SUB_ID] ?: -1,
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
             navBarStyle = NavBarStyle.fromKey(prefs[Keys.NAV_BAR_STYLE]),
+            iconStyle = IconStyle.fromKey(prefs[Keys.ICON_STYLE]),
+            appFont = AppFont.fromKey(prefs[Keys.APP_FONT]),
             lastAppliedBootId = prefs[Keys.LAST_APPLIED_BOOT_ID] ?: "",
             lastAppliedModeKey = prefs[Keys.LAST_APPLIED_MODE] ?: NetworkMode.ORIGINAL.key,
             lastAppliedSubId = prefs[Keys.LAST_APPLIED_SUB_ID] ?: -1,
@@ -64,6 +70,20 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun saveNavBarStyle(style: NavBarStyle) {
         context.rapleifyDataStore.edit { it[Keys.NAV_BAR_STYLE] = style.key }
+    }
+
+    suspend fun saveIconStyle(style: IconStyle) {
+        context.rapleifyDataStore.edit { it[Keys.ICON_STYLE] = style.key }
+    }
+
+    suspend fun saveAppFont(font: AppFont) {
+        context.rapleifyDataStore.edit { it[Keys.APP_FONT] = font.key }
+    }
+
+    suspend fun clearCustomFontSelection() {
+        context.rapleifyDataStore.edit { prefs ->
+            if (prefs[Keys.APP_FONT] == AppFont.CUSTOM.key) prefs.remove(Keys.APP_FONT)
+        }
     }
 
     suspend fun saveAppliedState(

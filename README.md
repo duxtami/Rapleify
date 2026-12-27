@@ -28,6 +28,7 @@ Built by **Duxtami** · Package: `com.duxtami.rapleify` · Android 9–16+
 - **Extra carrier toggles** — hide `4G+`/`LTE+` plus symbol and hide the RAT badge when mobile data is off.
 - **Status bar icon toggles** — hide or show VoLTE, VoWiFi, VoNR, Wi-Fi, Mobile, Clock, Battery, Bluetooth, Alarm, NFC, VPN, Auto-rotate, Hotspot, Data Saver, Headset, Cast, and DND using Android's `icon_blacklist`. Existing tokens from your ROM are preserved.
 - **Text size & weight** — adjust system font weight (`Normal` / `Medium` / `Bold`) and scale (`0.85×`–`1.3×`), plus battery percentage and clock seconds.
+- **App appearance** — in **Settings → Appearance**, choose Material or Cupertino icons for both navigation styles, and Google Sans Flex, Inter or a custom TTF/OTF font (up to 20 MB). Imported fonts stay in private, backup-excluded storage. These choices change only Rapleify’s interface and work without Shizuku.
 - **Safe & reversible** — all `CarrierConfig` overrides are in-memory (`persistent = false`). Tap **Restore carrier defaults** or reboot to go straight back to normal.
 - **Built-in diagnostics** — run read-only checks and share logs with one tap to help add support for more phones.
 
@@ -103,3 +104,9 @@ Release builds fall back to your local debug keystore automatically if `RELEASE_
 ## License
 
 Licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
+
+
+## Appearance credits
+
+- [Inter Variable](https://github.com/google/fonts/tree/main/ofl/inter) by the Inter Project Authors. [SIL Open Font License 1.1](app/src/main/assets/licenses/Inter-OFL.txt).
+- Cupertino uses [Ionicons](https://github.com/ionic-team/ionicons/tree/89cba595a74a36596b7e3a461474bb517a9685a1/src/svg) by Ionic, converted to Android vector drawables. [MIT license](app/src/main/assets/licenses/Ionicons-MIT.txt).

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +44,8 @@ import com.duxtami.rapleify.ui.glass.floatingtabbar.FloatingTabBarInlineBehavior
 import com.duxtami.rapleify.ui.glass.floatingtabbar.LocalTabBarBackdropFrozen
 import com.duxtami.rapleify.ui.glass.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.duxtami.rapleify.ui.glass.shapes.ContinuousRoundedRectangle
+import com.duxtami.rapleify.ui.theme.AppIcon
+import com.duxtami.rapleify.ui.theme.AppSymbol
 
 private val NavBarShape = ContinuousRoundedRectangle(percent = 50)
 private val NavBarMinTabWidth = 64.dp
@@ -58,8 +58,8 @@ private val NavBarMaxTabWidth = 98.dp
 data class GlassNavItem(
     val route: String,
     val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val selectedIcon: AppSymbol,
+    val unselectedIcon: AppSymbol
 )
 
 /**
@@ -217,8 +217,8 @@ fun RapleifyGlassNavBar(
                                     animationSpec = tween(durationMillis = 220),
                                     label = "glassTabIconColor_$index"
                                 )
-                                Icon(
-                                    imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                                AppIcon(
+                                    symbol = if (isSelected) item.selectedIcon else item.unselectedIcon,
                                     contentDescription = item.label,
                                     tint = itemColor,
                                     modifier = Modifier.size(22.dp)

@@ -2,27 +2,35 @@ package com.duxtami.rapleify.viewmodel
 
 import android.app.Application
 import android.content.Intent
+import android.graphics.Typeface
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.duxtami.rapleify.RapleifyApplication
 import com.duxtami.rapleify.carrier.CarrierConfigEngine
 import com.duxtami.rapleify.carrier.DeviceInspector
 import com.duxtami.rapleify.carrier.LiveTelephonyMonitor
+import com.duxtami.rapleify.data.CustomFontStore
+import com.duxtami.rapleify.data.FontTooLargeException
+import com.duxtami.rapleify.data.model.AppFont
 import com.duxtami.rapleify.data.model.ApplyResult
 import com.duxtami.rapleify.data.model.DeviceCompatibility
 import com.duxtami.rapleify.data.model.DiagnosticReport
+import com.duxtami.rapleify.data.model.IconStyle
 import com.duxtami.rapleify.data.model.LiveNetworkStatus
+import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.NetworkMode
 import com.duxtami.rapleify.data.model.RapleifyPreferences
 import com.duxtami.rapleify.data.model.ShizukuState
 import com.duxtami.rapleify.data.model.SimSlotInfo
-import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.ThemeMode
 import com.duxtami.rapleify.status.FontScalePreset
 import com.duxtami.rapleify.status.FontWeightPreset
 import com.duxtami.rapleify.status.StatusBarIconSlot
 import com.duxtami.rapleify.status.SystemStatusBarController
 import com.duxtami.rapleify.status.SystemStatusBarState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +41,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 const val ALL_SIMS_SENTINEL = -2
 
@@ -41,6 +50,8 @@ data class RapleifyUiState(
     val liveNetwork: LiveNetworkStatus = LiveNetworkStatus(),
     val simSlots: List<SimSlotInfo> = emptyList(),
     val prefs: RapleifyPreferences = RapleifyPreferences(),
+    val customTypeface: Typeface? = null,
+    val fontBusy: Boolean = false,
     val compatibility: DeviceCompatibility = DeviceInspector.inspect(),
     val currentBootId: String = "",
     val statusBar: SystemStatusBarState = SystemStatusBarState(),
@@ -98,6 +109,11 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
     private val bootId = DeviceInspector.readBootId()
     private val compatibility = DeviceInspector.inspect()
 
+    private val fontStore by lazy {
+        CustomFontStore(app.noBackupFilesDir) { file -> Typeface.Builder(file).build() }
+    }
+    private val customTypeface = MutableStateFlow<Typeface?>(null)
+    private val fontBusy = MutableStateFlow(false)
     private val _isBusy = MutableStateFlow(false)
     private val _isCollectingDiagnostics = MutableStateFlow(false)
     private val _lastApplyResult = MutableStateFlow<ApplyResult?>(null)
@@ -127,12 +143,16 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         Meta(busy, diagBusy, lastRes, diag, sheet)
     }
 
-    val uiState: StateFlow<RapleifyUiState> = combine(baseFlow, metaFlow) { base, meta ->
+    val uiState: StateFlow<RapleifyUiState> = combine(
+        baseFlow, metaFlow, customTypeface, fontBusy
+    ) { base, meta, typeface, loadingFont ->
         RapleifyUiState(
             shizukuState = base.shizuku,
             liveNetwork = base.network,
             simSlots = base.sims,
-            prefs = base.prefs,
+            prefs = base.prefs.copy(appFont = base.prefs.appFont.availableOrDefault(typeface != null)),
+            customTypeface = typeface,
+            fontBusy = loadingFont,
             compatibility = compatibility,
             currentBootId = bootId,
             statusBar = base.statusBar,
@@ -152,6 +172,9 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
     )
 
     init {
+        updateFont {
+            customTypeface.value = withContext(Dispatchers.IO) { fontStore.load() }
+        }
         consumePendingBrokerResult()
         viewModelScope.launch {
             shizukuManager.state.collect { s ->
@@ -219,6 +242,53 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
 
     fun setNavBarStyle(style: NavBarStyle) {
         viewModelScope.launch { prefsRepo.saveNavBarStyle(style) }
+    }
+
+    fun setIconStyle(style: IconStyle) {
+        viewModelScope.launch { prefsRepo.saveIconStyle(style) }
+    }
+
+    fun setAppFont(font: AppFont) {
+        if (fontBusy.value) return
+        viewModelScope.launch {
+            prefsRepo.saveAppFont(font.availableOrDefault(customTypeface.value != null))
+        }
+    }
+
+    fun importFont(uri: Uri) {
+        updateFont {
+            val typeface = withContext(Dispatchers.IO) {
+                require(uri.scheme == "content")
+                requireNotNull(app.contentResolver.openInputStream(uri)).use(fontStore::replace)
+            }
+            customTypeface.value = typeface
+            prefsRepo.saveAppFont(AppFont.CUSTOM)
+        }
+    }
+
+    fun removeFont() {
+        updateFont {
+            withContext(Dispatchers.IO) { fontStore.remove() }
+            customTypeface.value = null
+            prefsRepo.clearCustomFontSelection()
+        }
+    }
+
+    private fun updateFont(block: suspend () -> Unit) {
+        if (!fontBusy.compareAndSet(expect = false, update = true)) return
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: FontTooLargeException) {
+                _snackbarEvents.tryEmit("Choose a font of 20 MB or less.")
+            } catch (_: Exception) {
+                _snackbarEvents.tryEmit("Couldn’t update the font. Try a valid TTF or OTF file.")
+            } finally {
+                fontBusy.value = false
+            }
+        }
     }
 
     fun openLimitationSheet() {

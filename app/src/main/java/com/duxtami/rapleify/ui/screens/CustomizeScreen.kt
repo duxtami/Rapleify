@@ -25,36 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Alarm
-import androidx.compose.material.icons.rounded.BatteryChargingFull
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.Cast
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DataSaverOn
-import androidx.compose.material.icons.rounded.DataUsage
-import androidx.compose.material.icons.rounded.DoNotDisturbOn
-import androidx.compose.material.icons.rounded.Hd
-import androidx.compose.material.icons.rounded.Headset
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.NetworkCell
-import androidx.compose.material.icons.rounded.Nfc
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
-import androidx.compose.material.icons.rounded.Restore
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.ScreenRotation
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.SignalCellularAlt
-import androidx.compose.material.icons.rounded.VpnKey
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material.icons.rounded.WifiCalling3
-import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -72,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -96,6 +69,8 @@ import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.components.shareLogText
+import com.duxtami.rapleify.ui.theme.AppIcon
+import com.duxtami.rapleify.ui.theme.AppSymbol
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
 import com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
@@ -165,7 +140,7 @@ fun CustomizeScreen(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
-                    Icon(Icons.Rounded.Settings, contentDescription = "Settings")
+                    AppIcon(AppSymbol.Settings, contentDescription = "Settings")
                 }
             }
         }
@@ -243,7 +218,7 @@ fun CustomizeScreen(
                     subtitle = "Keeps 4G/LTE label clean",
                     checked = state.prefs.hideLtePlus,
                     enabled = ready,
-                    icon = Icons.Rounded.NetworkCell,
+                    icon = AppSymbol.NetworkCell,
                     shape = groupItemShape(0, 3),
                     onCheckedChange = onToggleHideLtePlus
                 )
@@ -252,7 +227,7 @@ fun CustomizeScreen(
                     subtitle = "Active only with data off",
                     checked = state.prefs.hideDataRatWhenOff,
                     enabled = ready,
-                    icon = Icons.Rounded.DataUsage,
+                    icon = AppSymbol.DataUsage,
                     shape = groupItemShape(1, 3),
                     onCheckedChange = onToggleHideDataRatWhenOff
                 )
@@ -446,7 +421,7 @@ fun CustomizeScreen(
                     subtitle = "Show % next to battery icon",
                     checked = sb.showBatteryPercent,
                     enabled = shizukuConnected,
-                    icon = Icons.Rounded.BatteryChargingFull,
+                    icon = AppSymbol.BatteryChargingFull,
                     shape = groupItemShape(2, 4),
                     onCheckedChange = onToggleBatteryPercent
                 )
@@ -456,7 +431,7 @@ fun CustomizeScreen(
                     subtitle = "If ROM SystemUI supports",
                     checked = sb.showClockSeconds,
                     enabled = shizukuConnected,
-                    icon = Icons.Rounded.Schedule,
+                    icon = AppSymbol.Schedule,
                     shape = groupItemShape(3, 4),
                     onCheckedChange = onToggleClockSeconds
                 )
@@ -523,7 +498,7 @@ fun CustomizeScreen(
             ExpressiveActionRow(
                 title = "Status-bar-only & per-SIM limits",
                 subtitle = "Why some SystemUI tweaks need root",
-                icon = Icons.Rounded.Lock,
+                icon = AppSymbol.Lock,
                 shape = groupItemShape(0, 1),
                 onClick = onOpenLimitationSheet
             )
@@ -562,7 +537,7 @@ fun CustomizeScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         IconButton(onClick = openShareSheet, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Rounded.Share, contentDescription = "Share log", modifier = Modifier.size(16.dp))
+                            AppIcon(AppSymbol.Share, contentDescription = "Share log", modifier = Modifier.size(16.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -600,7 +575,7 @@ fun CustomizeScreen(
                     contentColor = MaterialTheme.colorScheme.onSurface
                 )
             ) {
-                Icon(Icons.Rounded.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                AppIcon(AppSymbol.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Restore carrier defaults",
@@ -612,24 +587,24 @@ fun CustomizeScreen(
     }
 }
 
-private fun slotIcon(slot: StatusBarIconSlot): ImageVector = when (slot) {
-    StatusBarIconSlot.VOLTE -> Icons.Rounded.Hd
-    StatusBarIconSlot.VOWIFI -> Icons.Rounded.WifiCalling3
-    StatusBarIconSlot.VONR -> Icons.Rounded.NetworkCell
-    StatusBarIconSlot.WIFI -> Icons.Rounded.Wifi
-    StatusBarIconSlot.MOBILE -> Icons.Rounded.SignalCellularAlt
-    StatusBarIconSlot.CLOCK -> Icons.Rounded.Schedule
-    StatusBarIconSlot.BATTERY -> Icons.Rounded.BatteryChargingFull
-    StatusBarIconSlot.BLUETOOTH -> Icons.Rounded.Bluetooth
-    StatusBarIconSlot.ALARM -> Icons.Rounded.Alarm
-    StatusBarIconSlot.NFC -> Icons.Rounded.Nfc
-    StatusBarIconSlot.VPN -> Icons.Rounded.VpnKey
-    StatusBarIconSlot.ROTATE -> Icons.Rounded.ScreenRotation
-    StatusBarIconSlot.HOTSPOT -> Icons.Rounded.WifiTethering
-    StatusBarIconSlot.DATA_SAVER -> Icons.Rounded.DataSaverOn
-    StatusBarIconSlot.HEADSET -> Icons.Rounded.Headset
-    StatusBarIconSlot.CAST -> Icons.Rounded.Cast
-    StatusBarIconSlot.ZEN -> Icons.Rounded.DoNotDisturbOn
+private fun slotIcon(slot: StatusBarIconSlot): AppSymbol = when (slot) {
+    StatusBarIconSlot.VOLTE -> AppSymbol.Hd
+    StatusBarIconSlot.VOWIFI -> AppSymbol.WifiCalling3
+    StatusBarIconSlot.VONR -> AppSymbol.NetworkCell
+    StatusBarIconSlot.WIFI -> AppSymbol.Wifi
+    StatusBarIconSlot.MOBILE -> AppSymbol.SignalCellularAlt
+    StatusBarIconSlot.CLOCK -> AppSymbol.Schedule
+    StatusBarIconSlot.BATTERY -> AppSymbol.BatteryChargingFull
+    StatusBarIconSlot.BLUETOOTH -> AppSymbol.Bluetooth
+    StatusBarIconSlot.ALARM -> AppSymbol.Alarm
+    StatusBarIconSlot.NFC -> AppSymbol.Nfc
+    StatusBarIconSlot.VPN -> AppSymbol.VpnKey
+    StatusBarIconSlot.ROTATE -> AppSymbol.ScreenRotation
+    StatusBarIconSlot.HOTSPOT -> AppSymbol.WifiTethering
+    StatusBarIconSlot.DATA_SAVER -> AppSymbol.DataSaverOn
+    StatusBarIconSlot.HEADSET -> AppSymbol.Headset
+    StatusBarIconSlot.CAST -> AppSymbol.Cast
+    StatusBarIconSlot.ZEN -> AppSymbol.DoNotDisturbOn
 }
 
 @Composable
@@ -685,8 +660,8 @@ private fun ModeOptionRow(
                             maxLines = 1
                         )
                     } else {
-                        Icon(
-                            imageVector = Icons.Rounded.Lock,
+                        AppIcon(
+                            symbol = AppSymbol.Lock,
                             contentDescription = "Locked",
                             tint = semantics.warning,
                             modifier = Modifier.size(16.dp)
@@ -721,8 +696,8 @@ private fun ModeOptionRow(
             Spacer(modifier = Modifier.width(10.dp))
 
             if (mode.isSupportedViaShizuku) {
-                Icon(
-                    imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                AppIcon(
+                    symbol = if (selected) AppSymbol.CheckCircle else AppSymbol.RadioButtonUnchecked,
                     contentDescription = if (selected) "Active" else "Select",
                     tint = if (selected) {
                         MaterialTheme.colorScheme.primary

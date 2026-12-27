@@ -1,6 +1,7 @@
 package com.duxtami.rapleify.ui.theme
 
 import android.app.Activity
+import android.graphics.Typeface
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -12,11 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import com.duxtami.rapleify.data.model.AppFont
+import com.duxtami.rapleify.data.model.IconStyle
 import com.duxtami.rapleify.data.model.ThemeMode
 
 @Immutable
@@ -134,6 +139,9 @@ private fun ColorScheme.toAmoled(): ColorScheme = copy(
 @Composable
 fun RapleifyTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
+    iconStyle: IconStyle = IconStyle.MATERIAL,
+    appFont: AppFont = AppFont.GOOGLE_SANS,
+    customTypeface: Typeface? = null,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -159,10 +167,22 @@ fun RapleifyTheme(
         }
     }
 
-    CompositionLocalProvider(LocalSemanticColors provides semantics) {
+    val typography = remember(appFont, customTypeface) {
+        val family = when (appFont) {
+            AppFont.GOOGLE_SANS -> GoogleSansFlex
+            AppFont.INTER -> Inter
+            AppFont.CUSTOM -> customTypeface?.let { FontFamily(it) } ?: GoogleSansFlex
+        }
+        rapleifyTypography(family)
+    }
+
+    CompositionLocalProvider(
+        LocalSemanticColors provides semantics,
+        LocalIconStyle provides iconStyle
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = RapleifyTypography,
+            typography = typography,
             shapes = ExpressiveShapes,
             content = content
         )

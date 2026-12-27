@@ -13,14 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -37,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,6 +51,8 @@ import com.duxtami.rapleify.ui.screens.CustomizeScreen
 import com.duxtami.rapleify.ui.screens.HomeScreen
 import com.duxtami.rapleify.ui.screens.SettingsScreen
 import com.duxtami.rapleify.ui.screens.ShizukuScreen
+import com.duxtami.rapleify.ui.theme.AppIcon
+import com.duxtami.rapleify.ui.theme.AppSymbol
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 import com.duxtami.rapleify.viewmodel.RapleifyViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -70,12 +63,12 @@ private const val ROUTE_SETTINGS = "settings"
 private enum class RapleifyTab(
     val route: String,
     val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val selectedIcon: AppSymbol,
+    val unselectedIcon: AppSymbol
 ) {
-    HOME("home", "Home", Icons.Rounded.Home, Icons.Outlined.Home),
-    CUSTOMIZE("customize", "Customize", Icons.Rounded.Tune, Icons.Outlined.Tune),
-    SHIZUKU("shizuku", "Shizuku", Icons.Rounded.Security, Icons.Outlined.Security)
+    HOME("home", "Home", AppSymbol.Home, AppSymbol.HomeOutline),
+    CUSTOMIZE("customize", "Customize", AppSymbol.Tune, AppSymbol.TuneOutline),
+    SHIZUKU("shizuku", "Shizuku", AppSymbol.Security, AppSymbol.SecurityOutline)
 }
 
 @Composable
@@ -208,6 +201,10 @@ fun RapleifyApp(
                     onBack = { navController.popBackStack() },
                     onSetThemeMode = viewModel::setThemeMode,
                     onSetNavBarStyle = viewModel::setNavBarStyle,
+                    onSetIconStyle = viewModel::setIconStyle,
+                    onSetAppFont = viewModel::setAppFont,
+                    onImportFont = viewModel::importFont,
+                    onRemoveFont = viewModel::removeFont,
                     onOpenLimitationSheet = viewModel::openLimitationSheet
                 )
             }
@@ -296,8 +293,8 @@ fun RapleifyApp(
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
                                 icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    AppIcon(
+                                        symbol = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                         contentDescription = tab.label
                                     )
                                 },

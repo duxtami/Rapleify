@@ -1,0 +1,1 @@
+Choose Material or Cupertino icons and Google Sans Flex or Inter in Settings → Appearance. Import your own TTF or OTF font, switch back anytime, or remove the local copy. Both navigation styles follow your choices. These settings only affect Rapleify.

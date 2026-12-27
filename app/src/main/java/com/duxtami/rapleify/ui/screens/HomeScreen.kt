@@ -21,19 +21,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CellTower
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -53,6 +44,8 @@ import com.duxtami.rapleify.ui.components.StatusBarPreviewCard
 import com.duxtami.rapleify.ui.components.StatusPill
 import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.shareLogText
+import com.duxtami.rapleify.ui.theme.AppIcon
+import com.duxtami.rapleify.ui.theme.AppSymbol
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
@@ -107,8 +100,8 @@ fun HomeScreen(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
+                    AppIcon(
+                        symbol = AppSymbol.Settings,
                         contentDescription = "Settings"
                     )
                 }
@@ -126,8 +119,8 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.RestartAlt,
+                        AppIcon(
+                            symbol = AppSymbol.RestartAlt,
                             contentDescription = null,
                             tint = semantics.warning
                         )
@@ -208,7 +201,7 @@ fun HomeScreen(
                             label = "Shizuku",
                             containerColor = shizukuColor.second,
                             contentColor = shizukuColor.first,
-                            leadingIcon = Icons.Rounded.Security
+                            leadingIcon = AppSymbol.Security
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Column {
@@ -268,7 +261,7 @@ fun HomeScreen(
                             label = "Network",
                             containerColor = semantics.infoContainer,
                             contentColor = semantics.info,
-                            leadingIcon = Icons.Rounded.CellTower
+                            leadingIcon = AppSymbol.CellTower
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Column {
@@ -375,9 +368,9 @@ fun HomeScreen(
         state.lastApplyResult?.let { res ->
             item {
                 val icon = when {
-                    res.isPending -> Icons.Rounded.RestartAlt
-                    res.success -> Icons.Rounded.CheckCircle
-                    else -> Icons.Rounded.ErrorOutline
+                    res.isPending -> AppSymbol.RestartAlt
+                    res.success -> AppSymbol.CheckCircle
+                    else -> AppSymbol.ErrorOutline
                 }
                 val tint = when {
                     res.isPending -> semantics.warning
@@ -414,7 +407,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(imageVector = icon, contentDescription = null, tint = tint)
+                        AppIcon(symbol = icon, contentDescription = null, tint = tint)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = when {
@@ -437,8 +430,8 @@ fun HomeScreen(
                             )
                         }
                         if (canShare) {
-                            Icon(
-                                imageVector = Icons.Rounded.Share,
+                            AppIcon(
+                                symbol = AppSymbol.Share,
                                 contentDescription = "Share log",
                                 tint = tint,
                                 modifier = Modifier.size(16.dp)

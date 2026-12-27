@@ -1,7 +1,11 @@
 package com.duxtami.rapleify.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,14 +18,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.duxtami.rapleify.BuildConfig
+import com.duxtami.rapleify.data.model.AppFont
+import com.duxtami.rapleify.data.model.IconStyle
 import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.ThemeMode
 import com.duxtami.rapleify.ui.components.ExpressiveActionRow
@@ -42,6 +45,8 @@ import com.duxtami.rapleify.ui.components.RapleifyBrandMark
 import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.groupItemShape
+import com.duxtami.rapleify.ui.theme.AppIcon
+import com.duxtami.rapleify.ui.theme.AppSymbol
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
 private const val GITHUB_REPO_URL = "https://github.com/duxtami/Rapleify"
@@ -52,9 +57,16 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetNavBarStyle: (NavBarStyle) -> Unit,
+    onSetIconStyle: (IconStyle) -> Unit,
+    onSetAppFont: (AppFont) -> Unit,
+    onImportFont: (Uri) -> Unit,
+    onRemoveFont: () -> Unit,
     onOpenLimitationSheet: () -> Unit
 ) {
     val context = LocalContext.current
+    val fontPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(onImportFont)
+    }
     val navBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LazyColumn(
@@ -78,8 +90,8 @@ fun SettingsScreen(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    AppIcon(
+                        symbol = AppSymbol.ArrowBack,
                         contentDescription = "Back"
                     )
                 }
@@ -93,12 +105,12 @@ fun SettingsScreen(
             }
         }
 
-        // Appearance (theme + navigation tab style)
+        // Appearance
         item { SectionHeader(title = "Appearance") }
 
         item {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                ExpressiveCard(shape = groupItemShape(0, 2)) {
+                ExpressiveCard(shape = groupItemShape(0, 4)) {
                     Text(
                         text = "Theme",
                         style = MaterialTheme.typography.titleMedium,
@@ -114,7 +126,7 @@ fun SettingsScreen(
                         onSelect = onSetThemeMode
                     )
                 }
-                ExpressiveCard(shape = groupItemShape(1, 2)) {
+                ExpressiveCard(shape = groupItemShape(1, 4)) {
                     Text(
                         text = "Navigation tabs",
                         style = MaterialTheme.typography.titleMedium,
@@ -134,6 +146,46 @@ fun SettingsScreen(
                         selectedOption = state.prefs.navBarStyle,
                         labelProvider = { it.label },
                         onSelect = onSetNavBarStyle
+                    )
+                }
+                ExpressiveCard(shape = groupItemShape(2, 4)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "App icons",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        AppIcon(AppSymbol.Home, null, Modifier.size(22.dp))
+                        AppIcon(AppSymbol.TuneOutline, null, Modifier.size(22.dp))
+                        AppIcon(AppSymbol.SecurityOutline, null, Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    StepsySegmentedPillRow(
+                        options = IconStyle.entries,
+                        selectedOption = state.prefs.iconStyle,
+                        labelProvider = { it.label },
+                        onSelect = onSetIconStyle
+                    )
+                }
+                ExpressiveCard(shape = groupItemShape(3, 4)) {
+                    AppFontControls(
+                        selected = state.prefs.appFont,
+                        hasCustomFont = state.customTypeface != null,
+                        busy = state.fontBusy,
+                        onSelect = onSetAppFont,
+                        onImport = {
+                            try {
+                                // Some providers classify TTF and OTF files as generic binary data.
+                                fontPicker.launch(arrayOf("*/*"))
+                            } catch (_: ActivityNotFoundException) {
+                                Toast.makeText(context, "No file picker available.", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onRemove = onRemoveFont
                     )
                 }
             }
@@ -168,7 +220,7 @@ fun SettingsScreen(
                 }
                 InfoSegmentRow("Developer", "Duxtami", shape = groupItemShape(1, 4))
                 InfoSegmentRow("Package", BuildConfig.APPLICATION_ID, shape = groupItemShape(2, 4))
-                InfoSegmentRow("Typeface", "Google Sans Flex", shape = groupItemShape(3, 4))
+                InfoSegmentRow("Typeface", state.prefs.appFont.label, shape = groupItemShape(3, 4))
             }
         }
 
@@ -180,7 +232,7 @@ fun SettingsScreen(
                 ExpressiveActionRow(
                     title = "Source code",
                     subtitle = "github.com/duxtami/Rapleify",
-                    icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                    icon = AppSymbol.OpenInNew,
                     shape = groupItemShape(0, 3),
                     onClick = {
                         runCatching {
@@ -193,7 +245,7 @@ fun SettingsScreen(
                 ExpressiveActionRow(
                     title = "SystemUI limits",
                     subtitle = "Non-root boundaries",
-                    icon = Icons.Rounded.Verified,
+                    icon = AppSymbol.Verified,
                     shape = groupItemShape(1, 3),
                     onClick = onOpenLimitationSheet
                 )
@@ -202,8 +254,8 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Code,
+                        AppIcon(
+                            symbol = AppSymbol.Code,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -220,7 +272,8 @@ fun SettingsScreen(
                         text = "• Shizuku API (Apache 2.0)\n" +
                             "• HiddenApiBypass (Apache 2.0)\n" +
                             "• Compose, Material 3 & DataStore (Apache 2.0)\n" +
-                            "• Google Sans Flex (SIL OFL 1.1)\n" +
+                            "• Google Sans Flex & Inter (SIL OFL 1.1)\n" +
+                            "• Ionicons by Ionic (MIT)\n" +
                             "• Brik liquid glass nav bar (Hotaro26, Apache 2.0)\n" +
                             "• backdrop & Capsule (Kyant0, Apache 2.0)\n" +
                             "• compose-floating-tab-bar (Elyes Mansour, Apache 2.0)\n" +
@@ -232,6 +285,65 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun AppFontControls(
+    selected: AppFont,
+    hasCustomFont: Boolean,
+    busy: Boolean,
+    onSelect: (AppFont) -> Unit,
+    onImport: () -> Unit,
+    onRemove: () -> Unit
+) {
+    Text(text = "App font", style = MaterialTheme.typography.titleMedium)
+    Spacer(Modifier.height(4.dp))
+    Text(
+        text = "Fonts and icons apply only inside Rapleify.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(Modifier.height(12.dp))
+    StepsySegmentedPillRow(
+        options = AppFont.entries.filter { it != AppFont.CUSTOM || hasCustomFont },
+        selectedOption = selected,
+        labelProvider = { if (hasCustomFont && it == AppFont.GOOGLE_SANS) "Google" else it.label },
+        onSelect = onSelect,
+        enabled = !busy
+    )
+    Spacer(Modifier.height(8.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilledTonalButton(
+            onClick = onImport,
+            enabled = !busy,
+            modifier = Modifier.weight(1f)
+        ) {
+            AppIcon(AppSymbol.Import, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = when {
+                    busy -> "Loading font…"
+                    hasCustomFont -> "Replace font"
+                    else -> "Import font"
+                }
+            )
+        }
+        if (hasCustomFont) {
+            FilledTonalIconButton(onClick = onRemove, enabled = !busy) {
+                AppIcon(AppSymbol.Remove, contentDescription = "Remove imported font")
+            }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
+    Text(
+        text = "TTF or OTF · Up to 20 MB · Stored on this device",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable

@@ -32,7 +32,12 @@ class MainActivity : ComponentActivity() {
                 viewModel.onPhoneStatePermissionResult()
             }
 
-            RapleifyTheme(themeMode = state.prefs.themeMode) {
+            RapleifyTheme(
+                themeMode = state.prefs.themeMode,
+                iconStyle = state.prefs.iconStyle,
+                appFont = state.prefs.appFont,
+                customTypeface = state.customTypeface
+            ) {
                 RapleifyApp(
                     state = state,
                     viewModel = viewModel,

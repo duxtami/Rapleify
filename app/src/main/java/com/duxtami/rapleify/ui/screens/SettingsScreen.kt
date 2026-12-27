@@ -307,7 +307,7 @@ private fun AppFontControls(
     StepsySegmentedPillRow(
         options = AppFont.entries.filter { it != AppFont.CUSTOM || hasCustomFont },
         selectedOption = selected,
-        labelProvider = { if (hasCustomFont && it == AppFont.GOOGLE_SANS) "Google" else it.label },
+        labelProvider = { if (it == AppFont.GOOGLE_SANS) "Google" else it.label },
         onSelect = onSelect,
         enabled = !busy
     )

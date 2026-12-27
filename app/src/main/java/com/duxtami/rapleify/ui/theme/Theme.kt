@@ -139,8 +139,8 @@ private fun ColorScheme.toAmoled(): ColorScheme = copy(
 @Composable
 fun RapleifyTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    iconStyle: IconStyle = IconStyle.MATERIAL,
-    appFont: AppFont = AppFont.GOOGLE_SANS,
+    iconStyle: IconStyle = IconStyle.Default,
+    appFont: AppFont = AppFont.Default,
     customTypeface: Typeface? = null,
     content: @Composable () -> Unit
 ) {
@@ -168,12 +168,12 @@ fun RapleifyTheme(
     }
 
     val typography = remember(appFont, customTypeface) {
-        val family = when (appFont) {
-            AppFont.GOOGLE_SANS -> GoogleSansFlex
-            AppFont.INTER -> Inter
-            AppFont.CUSTOM -> customTypeface?.let { FontFamily(it) } ?: GoogleSansFlex
+        when (appFont) {
+            AppFont.IOS -> lastWaveTypography()
+            AppFont.GOOGLE_SANS -> rapleifyTypography(GoogleSansFlex)
+            AppFont.INTER -> rapleifyTypography(Inter)
+            AppFont.CUSTOM -> customTypeface?.let { rapleifyTypography(FontFamily(it)) } ?: lastWaveTypography()
         }
-        rapleifyTypography(family)
     }
 
     CompositionLocalProvider(

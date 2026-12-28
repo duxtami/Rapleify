@@ -29,6 +29,7 @@ class AppearanceTest {
         for (font in AppFont.entries) assertEquals(font, AppFont.fromKey(font.key))
         val defaults = RapleifyPreferences()
         assertEquals(IconStyle.CUPERTINO, defaults.iconStyle)
+        assertEquals("cupertino", IconStyle.CUPERTINO.key)
         assertEquals(AppFont.IOS, defaults.appFont)
         assertEquals(IconStyle.MATERIAL, IconStyle.fromKey("material"))
         assertEquals(AppFont.INTER, AppFont.fromKey("inter"))
@@ -55,6 +56,13 @@ class AppearanceTest {
         assertNotEquals(Inter, ios.labelSmall.fontFamily)
         assertEquals(Inter, ios.titleMedium.fontFamily)
         assertEquals(Inter, ios.bodyMedium.fontFamily)
+    }
+
+    @Test
+    fun everySymbolHasItsOwnCupertinoDrawable() {
+        val drawables = AppSymbol.entries.map { it.cupertino }
+        assertEquals(drawables.size, drawables.distinct().size)
+        for (id in drawables) assertNotEquals(0, id)
     }
 
     @Test

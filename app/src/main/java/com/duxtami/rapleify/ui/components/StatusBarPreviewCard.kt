@@ -35,10 +35,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duxtami.rapleify.data.model.IconStyle
 import com.duxtami.rapleify.data.model.LiveNetworkStatus
 import com.duxtami.rapleify.data.model.NetworkMode
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
+import com.duxtami.rapleify.ui.theme.LocalIconStyle
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
 import java.util.Date
 
@@ -71,12 +73,6 @@ fun StatusBarPreviewCard(
         appliedMode.title
     } else {
         "Allow Phone for live RAT"
-    }
-
-    val barLevel = if (liveNetwork.hasPhoneStatePermission && liveNetwork.signalLevel > 0) {
-        liveNetwork.signalLevel
-    } else {
-        3
     }
 
     Surface(
@@ -179,7 +175,7 @@ fun StatusBarPreviewCard(
                         }
 
                         SignalBarsGlyph(
-                            level = barLevel,
+                            level = liveNetwork.signalLevel.takeIf { liveNetwork.hasPhoneStatePermission },
                             activeColor = Color(0xFFF0F0F0),
                             inactiveColor = Color(0xFF3E3E3E)
                         )
@@ -227,23 +223,33 @@ fun StatusBarPreviewCard(
 
 @Composable
 fun SignalBarsGlyph(
-    level: Int,
+    level: Int?,
     activeColor: Color,
     inactiveColor: Color,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier.size(width = 18.dp, height = 13.dp)) {
-        val bars = 4
-        val gap = 2.dp.toPx()
+    val cupertino = LocalIconStyle.current == IconStyle.CUPERTINO
+    val bars = 4
+    val activeBars = level?.coerceIn(0, bars) ?: 3
+    Canvas(
+        modifier = modifier.size(width = 18.dp, height = 13.dp),
+        contentDescription = if (level == null) {
+            "Cellular signal preview"
+        } else {
+            "Cellular signal, $activeBars of $bars bars"
+        }
+    ) {
+        // Fit the 20.6 × 14.4 visible bounds of ic_cupertino_signal to the preview.
+        val gap = if (cupertino) size.width * (1.8f / 20.6f) else 2.dp.toPx()
         val barWidth = (size.width - gap * (bars - 1)) / bars
-        val radius = CornerRadius(1.2.dp.toPx(), 1.2.dp.toPx())
+        val radius = CornerRadius(if (cupertino) barWidth / 2f else 1.2.dp.toPx())
         for (i in 0 until bars) {
-            val frac = 0.32f + i * 0.22f
+            val frac = if (cupertino) (5.4f + i * 3f) / 14.4f else 0.32f + i * 0.22f
             val h = size.height * frac
             val x = i * (barWidth + gap)
             val y = size.height - h
             drawRoundRect(
-                color = if (i < level.coerceIn(1, bars)) activeColor else inactiveColor,
+                color = if (i < activeBars) activeColor else inactiveColor,
                 topLeft = Offset(x, y),
                 size = Size(barWidth, h),
                 cornerRadius = radius

@@ -6,8 +6,14 @@
     android:autoMirrored="true">
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="2.15"
+        android:strokeWidth="1.97"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M11.4,5.6 H5.5 Q2.7,5.6 2.7,8.4 V18.5 Q2.7,21.3 5.5,21.3 H15.6 Q18.4,21.3 18.4,18.5 V12.6 M14.9,2.7 H21.3 V9.1 M21,3 L10.5,13.5" />
+        android:pathData="M10.93,5.49H6.11C3.68,5.49 2.64,6.58 2.64,8.94V17.91C2.64,20.32 3.68,21.36 6.11,21.36H15.06C17.42,21.36 18.51,20.32 18.51,17.91V13.07" />
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2.17"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M10.4,13.6L21.19,2.81M14.19,2.74H20.78Q21.26,2.74 21.26,3.22V9.81" />
 </vector>

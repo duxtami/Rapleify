@@ -6,8 +6,8 @@
     android:autoMirrored="true">
     <path
         android:strokeColor="#FF000000"
-        android:strokeWidth="2.8"
+        android:strokeWidth="2.64"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
-        android:pathData="M15.7,4.25L8,12L15.7,19.75" />
+        android:pathData="M15.74,4.16L7.95,11.55Q7.47,12 7.95,12.45L15.74,19.84" />
 </vector>

@@ -1,7 +1,15 @@
 package com.duxtami.rapleify.ui.screens
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,35 +28,40 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -64,16 +77,21 @@ import com.duxtami.rapleify.status.FontWeightPreset
 import com.duxtami.rapleify.status.StatusBarIconSlot
 import com.duxtami.rapleify.ui.components.ExpressiveActionRow
 import com.duxtami.rapleify.ui.components.ExpressiveCard
+import com.duxtami.rapleify.ui.components.GroupedRows
+import com.duxtami.rapleify.ui.components.LiquidButton
+import com.duxtami.rapleify.ui.components.ScreenHeader
 import com.duxtami.rapleify.ui.components.ExpressiveToggleRow
 import com.duxtami.rapleify.ui.components.SectionHeader
-import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
+import com.duxtami.rapleify.ui.components.IosSegmentedControl
 import com.duxtami.rapleify.ui.components.groupItemShape
+import com.duxtami.rapleify.ui.components.pressScale
 import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
 import com.duxtami.rapleify.viewmodel.ALL_SIMS_SENTINEL
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
+import kotlin.math.roundToInt
 
 @Composable
 fun CustomizeScreen(
@@ -117,33 +135,7 @@ fun CustomizeScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Clean single-line header
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Customize",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                FilledTonalIconButton(
-                    onClick = onOpenSettings,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    AppIcon(AppSymbol.Settings, contentDescription = "Settings")
-                }
-            }
-        }
+        item { ScreenHeader("Customize", onOpenSettings) }
 
         // Per-SIM selector for CarrierConfig rules
         if (state.simSlots.size > 1) {
@@ -152,7 +144,7 @@ fun CustomizeScreen(
                     SectionHeader(title = "Target SIM")
                     val simOptions = state.simSlots.map { it.subscriptionId } + ALL_SIMS_SENTINEL
                     val selectedKey = if (state.isAllSimsSelected) ALL_SIMS_SENTINEL else state.activeSubId
-                    StepsySegmentedPillRow(
+                    IosSegmentedControl(
                         options = simOptions,
                         selectedOption = selectedKey,
                         labelProvider = { id ->
@@ -163,8 +155,7 @@ fun CustomizeScreen(
                                 if (slot != null) "SIM ${slot.slotIndex + 1} · ${slot.carrierName.take(6)}" else "SIM"
                             }
                         },
-                        onSelect = onSelectSubId,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerLow
+                        onSelect = onSelectSubId
                     )
                 }
             }
@@ -189,7 +180,7 @@ fun CustomizeScreen(
                 NetworkMode.STRICT_NR,
                 NetworkMode.HIDE_ALL_TEXT
             )
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 modes.forEachIndexed { index, mode ->
                     ModeOptionRow(
                         mode = mode,
@@ -212,7 +203,7 @@ fun CustomizeScreen(
         item { SectionHeader(title = "Carrier rules (per-SIM)") }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 ExpressiveToggleRow(
                     title = "Hide 4G+ / LTE+",
                     subtitle = "Keeps 4G/LTE label clean",
@@ -312,7 +303,7 @@ fun CustomizeScreen(
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(
                                         color = MaterialTheme.colorScheme.onSurface
                                     ),
-                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+                                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                                     keyboardOptions = KeyboardOptions(
                                         capitalization = KeyboardCapitalization.Words,
                                         imeAction = ImeAction.Done
@@ -321,19 +312,11 @@ fun CustomizeScreen(
                                 )
                             }
                         }
-                        FilledTonalButton(
+                        LiquidButton(
                             onClick = { onApplyCarrierName(carrierNameInput) },
                             enabled = ready && carrierNameInput.isNotBlank() &&
                                 carrierNameInput.trim() != state.prefs.customCarrierName,
-                            shape = RoundedCornerShape(14.dp),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-                            modifier = Modifier.height(44.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            )
+                            modifier = Modifier.height(44.dp)
                         ) {
                             Text(
                                 text = "Apply",
@@ -365,7 +348,7 @@ fun CustomizeScreen(
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 ExpressiveCard(shape = groupItemShape(0, 4)) {
                     Text(
                         text = "Font weight",
@@ -382,7 +365,7 @@ fun CustomizeScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    StepsySegmentedPillRow(
+                    IosSegmentedControl(
                         options = FontWeightPreset.entries.toList(),
                         selectedOption = FontWeightPreset.fromAdjustment(sb.fontWeightAdjustment),
                         labelProvider = { it.label },
@@ -392,25 +375,8 @@ fun CustomizeScreen(
                 }
 
                 ExpressiveCard(shape = groupItemShape(1, 4)) {
-                    Text(
-                        text = "Text scale",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "System-wide (incl. status bar)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    StepsySegmentedPillRow(
-                        options = FontScalePreset.entries.toList(),
-                        selectedOption = FontScalePreset.fromScale(sb.fontScale),
-                        labelProvider = { it.label },
+                    FontScaleControl(
+                        selected = FontScalePreset.fromScale(sb.fontScale),
                         enabled = shizukuConnected,
                         onSelect = onSetFontScale
                     )
@@ -458,7 +424,7 @@ fun CustomizeScreen(
 
         item {
             val slots = StatusBarIconSlot.networkSlots
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 slots.forEachIndexed { index, slot ->
                     ExpressiveToggleRow(
                         title = slot.title,
@@ -478,7 +444,7 @@ fun CustomizeScreen(
 
         item {
             val slots = StatusBarIconSlot.systemSlots
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 slots.forEachIndexed { index, slot ->
                     ExpressiveToggleRow(
                         title = slot.title,
@@ -563,17 +529,13 @@ fun CustomizeScreen(
 
         // Restore CarrierConfig defaults
         item {
-            FilledTonalButton(
+            LiquidButton(
                 onClick = onRestoreDefaults,
                 enabled = ready,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = CircleShape,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
+                tonal = true
             ) {
                 AppIcon(AppSymbol.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -585,6 +547,65 @@ fun CustomizeScreen(
             }
         }
     }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FontScaleControl(
+    selected: FontScalePreset,
+    enabled: Boolean,
+    onSelect: (FontScalePreset) -> Unit
+) {
+    val haptics = LocalHapticFeedback.current
+    val colors = MaterialTheme.colorScheme
+    val options = FontScalePreset.entries
+    val source = remember { MutableInteractionSource() }
+    val dragging by source.collectIsDraggedAsState()
+    var preview by remember(selected, enabled) { mutableStateOf(selected) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Text scale", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(preview.label, style = MaterialTheme.typography.labelLarge, color = colors.primary)
+    }
+    Text(
+        "System-wide (incl. status bar)",
+        style = MaterialTheme.typography.bodySmall,
+        color = colors.onSurfaceVariant
+    )
+    Slider(
+        modifier = Modifier.fillMaxWidth().semantics {
+            contentDescription = "Text scale"
+            stateDescription = preview.label
+        },
+        value = preview.ordinal.toFloat(),
+        valueRange = 0f..options.lastIndex.toFloat(),
+        steps = options.size - 2,
+        enabled = enabled,
+        interactionSource = source,
+        onValueChange = { value ->
+            val next = options[value.roundToInt().coerceIn(options.indices)]
+            if (next != preview) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            preview = next
+        },
+        onValueChangeFinished = {
+            if (enabled && preview != selected) onSelect(preview)
+            preview = selected
+        },
+        thumb = {
+            Box(
+                Modifier.size(32.dp, 25.dp)
+                    .shadow(if (dragging) 5.dp else 2.dp, CircleShape)
+                    .background(if (enabled) Color.White else colors.surfaceContainerHighest, CircleShape)
+            )
+        },
+        track = {
+            Box(Modifier.fillMaxWidth().height(6.dp).background(colors.surfaceContainerHighest, CircleShape)) {
+                Box(
+                    Modifier.fillMaxWidth(preview.ordinal.toFloat() / options.lastIndex).height(6.dp)
+                        .background(colors.primary.copy(alpha = if (enabled) 1f else 0.4f), CircleShape)
+                )
+            }
+        }
+    )
 }
 
 private fun slotIcon(slot: StatusBarIconSlot): AppSymbol = when (slot) {
@@ -617,25 +638,25 @@ private fun ModeOptionRow(
 ) {
     val haptics = LocalHapticFeedback.current
     val semantics = LocalSemanticColors.current
-    val bg by animateColorAsState(
-        targetValue = when {
-            !mode.isSupportedViaShizuku -> MaterialTheme.colorScheme.surfaceContainerLow
-            selected -> MaterialTheme.colorScheme.surfaceContainerHigh
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        label = "modeRowBg"
-    )
+    val source = remember { MutableInteractionSource() }
+    val activate = {
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onClick()
+    }
+    val interaction = if (mode.isSupportedViaShizuku) {
+        Modifier.selectable(selected, source, null, enabled, Role.RadioButton, activate)
+    } else {
+        Modifier.clickable(source, null, enabled, role = Role.Button, onClick = activate)
+    }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(source, 0.985f)
             .clip(shape)
-            .clickable(enabled = enabled) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            },
+            .then(interaction),
         shape = shape,
-        color = bg
+        color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
             modifier = Modifier
@@ -645,20 +666,23 @@ private fun ModeOptionRow(
         ) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (mode.isSupportedViaShizuku) Color.Black else semantics.warningContainer,
-                modifier = Modifier.width(62.dp)
+                color = when {
+                    !mode.isSupportedViaShizuku -> semantics.warningContainer
+                    selected -> MaterialTheme.colorScheme.primaryContainer
+                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                modifier = Modifier.width(68.dp)
             ) {
                 Box(
                     modifier = Modifier.padding(vertical = 9.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     if (mode.isSupportedViaShizuku) {
-                        Text(
-                            text = "${mode.previewBadge} ▮▮",
-                            color = if (selected) Color(0xFF9CC596) else Color(0xFFF0F0F0),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            maxLines = 1
-                        )
+                        val ink = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(mode.previewBadge, color = ink, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                            AppIcon(AppSymbol.SignalCellularAlt, null, Modifier.size(16.dp), ink)
+                        }
                     } else {
                         AppIcon(
                             symbol = AppSymbol.Lock,
@@ -687,24 +711,22 @@ private fun ModeOptionRow(
                 Text(
                     text = mode.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
             Spacer(modifier = Modifier.width(10.dp))
 
             if (mode.isSupportedViaShizuku) {
-                AppIcon(
-                    symbol = if (selected) AppSymbol.CheckCircle else AppSymbol.RadioButtonUnchecked,
-                    contentDescription = if (selected) "Active" else "Select",
-                    tint = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                    AnimatedVisibility(
+                        visible = selected,
+                        enter = fadeIn(tween(100, 50)) + scaleIn(tween(200, 50), initialScale = 0.5f),
+                        exit = fadeOut(tween(100)) + scaleOut(tween(180), targetScale = 0.6f)
+                    ) {
+                        AppIcon(AppSymbol.Check, null, Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
                     }
-                )
+                }
             } else {
                 Text(
                     text = "Root",

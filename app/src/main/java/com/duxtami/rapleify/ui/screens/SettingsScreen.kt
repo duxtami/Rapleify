@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,9 +39,12 @@ import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.ThemeMode
 import com.duxtami.rapleify.ui.components.ExpressiveActionRow
 import com.duxtami.rapleify.ui.components.ExpressiveCard
+import com.duxtami.rapleify.ui.components.GroupedRows
+import com.duxtami.rapleify.ui.components.LiquidButton
+import com.duxtami.rapleify.ui.components.ScreenHeader
 import com.duxtami.rapleify.ui.components.RapleifyBrandMark
 import com.duxtami.rapleify.ui.components.SectionHeader
-import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
+import com.duxtami.rapleify.ui.components.IosSegmentedControl
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
@@ -75,42 +76,13 @@ fun SettingsScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = navBarInset + 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Minimal back header
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 2.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                FilledTonalIconButton(
-                    onClick = onBack,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    AppIcon(
-                        symbol = AppSymbol.ArrowBack,
-                        contentDescription = "Back"
-                    )
-                }
-                Text(
-                    text = "Settings",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
+        item { ScreenHeader("Settings", onBack, back = true) }
 
         // Appearance
         item { SectionHeader(title = "Appearance") }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 ExpressiveCard(shape = groupItemShape(0, 4)) {
                     Text(
                         text = "Theme",
@@ -120,7 +92,7 @@ fun SettingsScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    StepsySegmentedPillRow(
+                    IosSegmentedControl(
                         options = ThemeMode.entries.toList(),
                         selectedOption = state.prefs.themeMode,
                         labelProvider = { it.label },
@@ -142,7 +114,7 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    StepsySegmentedPillRow(
+                    IosSegmentedControl(
                         options = NavBarStyle.entries.toList(),
                         selectedOption = state.prefs.navBarStyle,
                         labelProvider = { it.label },
@@ -165,7 +137,7 @@ fun SettingsScreen(
                         TabSymbol(AppSymbol.SecurityOutline, null, Modifier.size(22.dp))
                     }
                     Spacer(Modifier.height(12.dp))
-                    StepsySegmentedPillRow(
+                    IosSegmentedControl(
                         options = IconStyle.entries,
                         selectedOption = state.prefs.iconStyle,
                         labelProvider = { it.label },
@@ -192,11 +164,11 @@ fun SettingsScreen(
             }
         }
 
-        // About (zero dividers, zero outlines)
+        // About
         item { SectionHeader(title = "About") }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 ExpressiveCard(shape = groupItemShape(0, 4)) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -229,7 +201,7 @@ fun SettingsScreen(
         item { SectionHeader(title = "Technical") }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 ExpressiveActionRow(
                     title = "Source code",
                     subtitle = "github.com/duxtami/Rapleify",
@@ -305,7 +277,7 @@ private fun AppFontControls(
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(Modifier.height(12.dp))
-    StepsySegmentedPillRow(
+    IosSegmentedControl(
         options = AppFont.entries.filter { it != AppFont.CUSTOM || hasCustomFont },
         selectedOption = selected,
         labelProvider = { if (it == AppFont.GOOGLE_SANS) "Google" else it.label },
@@ -318,10 +290,11 @@ private fun AppFontControls(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FilledTonalButton(
+        LiquidButton(
             onClick = onImport,
             enabled = !busy,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.weight(1f),
+            tonal = true
         ) {
             AppIcon(AppSymbol.Import, null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))

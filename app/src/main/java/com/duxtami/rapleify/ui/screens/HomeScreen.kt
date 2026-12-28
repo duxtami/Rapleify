@@ -19,13 +19,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -40,9 +35,11 @@ import com.duxtami.rapleify.data.model.NetworkMode
 import com.duxtami.rapleify.data.model.OverridePath
 import com.duxtami.rapleify.data.model.ShizukuState
 import com.duxtami.rapleify.ui.components.ExpressiveCard
+import com.duxtami.rapleify.ui.components.LiquidButton
+import com.duxtami.rapleify.ui.components.ScreenHeader
 import com.duxtami.rapleify.ui.components.StatusBarPreviewCard
 import com.duxtami.rapleify.ui.components.StatusPill
-import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
+import com.duxtami.rapleify.ui.components.IosSegmentedControl
 import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
@@ -77,36 +74,7 @@ fun HomeScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Minimal top header: "Home" + Settings button (no logo, no app name, no refresh)
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Home",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                FilledTonalIconButton(
-                    onClick = onOpenSettings,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    AppIcon(
-                        symbol = AppSymbol.Settings,
-                        contentDescription = "Settings"
-                    )
-                }
-            }
-        }
+        item { ScreenHeader("Home", onOpenSettings) }
 
         // Reboot reminder (only shown when non-persistent override needs re-applying)
         item {
@@ -140,10 +108,10 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        FilledTonalButton(
+                        LiquidButton(
                             onClick = { onApplyMode(state.prefs.desiredMode) },
                             enabled = state.shizukuState is ShizukuState.Ready && !state.isBusy,
-                            shape = CircleShape
+                            tonal = true
                         ) {
                             Text("Apply", maxLines = 1)
                         }
@@ -321,7 +289,7 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                StepsySegmentedPillRow(
+                IosSegmentedControl(
                     options = supportedModes,
                     selectedOption = appliedMode,
                     labelProvider = { it.shortLabel },
@@ -332,7 +300,7 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 if (state.shizukuState !is ShizukuState.Ready) {
-                    Button(
+                    LiquidButton(
                         onClick = {
                             if (state.shizukuState is ShizukuState.NeedsPermission) {
                                 onRequestShizukuPermission()
@@ -340,8 +308,7 @@ fun HomeScreen(
                                 onNavigateToShizuku()
                             }
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = CircleShape
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = if (state.shizukuState is ShizukuState.NeedsPermission) {

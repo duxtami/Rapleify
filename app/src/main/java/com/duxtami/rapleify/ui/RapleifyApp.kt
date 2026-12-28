@@ -1,6 +1,7 @@
 package com.duxtami.rapleify.ui
 
 import android.content.Intent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -130,8 +131,26 @@ fun RapleifyApp(
             navController = navController,
             startDestination = RapleifyTab.HOME.route,
             modifier = navModifier,
-            enterTransition = { fadeIn(tween(180)) },
-            exitTransition = { fadeOut(tween(120)) }
+            enterTransition = {
+                if (targetState.destination.route == ROUTE_SETTINGS) {
+                    slideIntoContainer(SlideDirection.Start, tween(330))
+                } else fadeIn(tween(180))
+            },
+            exitTransition = {
+                if (targetState.destination.route == ROUTE_SETTINGS) {
+                    slideOutOfContainer(SlideDirection.Start, tween(330)) { it / 4 } + fadeOut(tween(300))
+                } else fadeOut(tween(120))
+            },
+            popEnterTransition = {
+                if (initialState.destination.route == ROUTE_SETTINGS) {
+                    slideIntoContainer(SlideDirection.End, tween(300)) { it / 4 } + fadeIn(tween(240))
+                } else fadeIn(tween(180))
+            },
+            popExitTransition = {
+                if (initialState.destination.route == ROUTE_SETTINGS) {
+                    slideOutOfContainer(SlideDirection.End, tween(300))
+                } else fadeOut(tween(120))
+            }
         ) {
             composable(RapleifyTab.HOME.route) {
                 HomeScreen(
@@ -277,7 +296,7 @@ fun RapleifyApp(
             bottomBar = {
                 if (showBottomBar) {
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.background,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         tonalElevation = 0.dp
                     ) {
                         RapleifyTab.entries.forEach { tab ->
@@ -286,9 +305,9 @@ fun RapleifyApp(
                                 selected = selected,
                                 onClick = { navigateToTab(tab) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.onPrimary,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.primary,
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),

@@ -23,16 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +44,9 @@ import com.duxtami.rapleify.R
 import com.duxtami.rapleify.data.model.ShizukuState
 import com.duxtami.rapleify.shizuku.ShizukuManager
 import com.duxtami.rapleify.ui.components.ExpressiveCard
+import com.duxtami.rapleify.ui.components.GroupedRows
+import com.duxtami.rapleify.ui.components.LiquidButton
+import com.duxtami.rapleify.ui.components.ScreenHeader
 import com.duxtami.rapleify.ui.components.SectionHeader
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.components.shareLogText
@@ -99,37 +96,11 @@ fun ShizukuScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Single-line header
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = "Shizuku",
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                FilledTonalIconButton(
-                    onClick = onOpenSettings,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
-                ) {
-                    AppIcon(AppSymbol.Settings, contentDescription = "Settings")
-                }
-            }
-        }
+        item { ScreenHeader("Shizuku", onOpenSettings) }
 
         // Status hero card
         item {
-            ExpressiveCard(shape = RoundedCornerShape(26.dp)) {
+            ExpressiveCard {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -212,7 +183,7 @@ fun ShizukuScreen(
 
                 when (state.shizukuState) {
                     ShizukuState.NotInstalled -> {
-                        Button(
+                        LiquidButton(
                             onClick = {
                                 runCatching {
                                     context.startActivity(
@@ -220,8 +191,7 @@ fun ShizukuScreen(
                                     )
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = CircleShape
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             AppIcon(AppSymbol.OpenInNew, null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(8.dp))
@@ -230,10 +200,9 @@ fun ShizukuScreen(
                     }
 
                     is ShizukuState.NeedsPermission -> {
-                        Button(
+                        LiquidButton(
                             onClick = onRequestPermission,
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = CircleShape
+                            modifier = Modifier.fillMaxWidth()
                         ) {
                             Text("Authorize", maxLines = 1)
                         }
@@ -244,27 +213,18 @@ fun ShizukuScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            FilledTonalButton(
+                            LiquidButton(
                                 onClick = onReconnect,
-                                modifier = Modifier.weight(1f),
-                                shape = CircleShape,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
+                                modifier = Modifier.weight(1f)
                             ) {
                                 AppIcon(AppSymbol.Refresh, null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Reconnect", maxLines = 1)
                             }
-                            FilledTonalButton(
+                            LiquidButton(
                                 onClick = onOpenShizuku,
                                 modifier = Modifier.weight(1f),
-                                shape = CircleShape,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                )
+                                tonal = true
                             ) {
                                 Text("Open app", maxLines = 1)
                             }
@@ -276,21 +236,16 @@ fun ShizukuScreen(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Button(
+                            LiquidButton(
                                 onClick = onOpenShizuku,
-                                modifier = Modifier.weight(1f),
-                                shape = CircleShape
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Text("Open app", maxLines = 1)
                             }
-                            FilledTonalButton(
+                            LiquidButton(
                                 onClick = onRefresh,
                                 modifier = Modifier.weight(1f),
-                                shape = CircleShape,
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = MaterialTheme.colorScheme.onSurface
-                                )
+                                tonal = true
                             ) {
                                 Text("Refresh", maxLines = 1)
                             }
@@ -305,7 +260,7 @@ fun ShizukuScreen(
 
         item {
             val compat = state.compatibility
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 ShizukuInfoRow("Model", "${compat.manufacturer} ${compat.model}", groupItemShape(0, 3))
                 ShizukuInfoRow("Android", "${compat.androidVersion} · Patch ${compat.securityPatch}", groupItemShape(1, 3))
                 ShizukuInfoRow(
@@ -320,16 +275,12 @@ fun ShizukuScreen(
         item { SectionHeader(title = "Diagnostics") }
 
         item {
-            ExpressiveCard(shape = RoundedCornerShape(24.dp)) {
-                FilledTonalButton(
+            ExpressiveCard {
+                LiquidButton(
                     onClick = onCollectDiagnostics,
                     enabled = state.shizukuState is ShizukuState.Ready && !state.isCollectingDiagnostics,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurface
-                    )
+                    tonal = true
                 ) {
                     if (state.isCollectingDiagnostics) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -417,7 +368,7 @@ fun ShizukuScreen(
         item { SectionHeader(title = "Setup") }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = groupItemShape(0, 2),

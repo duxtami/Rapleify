@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -85,7 +84,7 @@ fun TechnicalLimitationSheet(onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            GroupedRows {
                 val items = listOf(
                     "1. Combined SystemUI view" to
                         "mobile_type (5G+) and mobile_signal (bars) live inside one mobile_group container.",
@@ -109,12 +108,11 @@ fun TechnicalLimitationSheet(onDismiss: () -> Unit) {
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            Button(
+            LiquidButton(
                 onClick = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = androidx.compose.foundation.shape.CircleShape
+                    .height(50.dp)
             ) {
                 Text(
                     text = "Got it",

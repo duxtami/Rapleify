@@ -33,6 +33,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duxtami.rapleify.data.model.IconStyle
@@ -87,14 +88,12 @@ fun StatusBarPreviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "STATUS BAR READOUT",
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.4.sp
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = "Status bar",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis
                 )
                 Surface(
                     shape = CircleShape,
@@ -120,34 +119,34 @@ fun StatusBarPreviewCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // Crisp monochrome Android status bar capsule
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = Color(0xFF000000)
+                shape = CircleShape,
+                color = Color(0xFF101115)
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                        .padding(horizontal = 14.dp, vertical = 15.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
                         text = clockLabel,
                         color = Color(0xFFF0F0F0),
+                        maxLines = 1,
                         style = MaterialTheme.typography.titleSmall.copy(
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 14.5.sp
                         )
                     )
 
-                    // Subtle camera cutout dot
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .weight(1f, fill = false)
+                            .size(60.dp, 17.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF1A1A1A))
+                            .background(Color.Black)
                     )
 
                     Row(
@@ -162,14 +161,14 @@ fun StatusBarPreviewCard(
                             Text(
                                 text = badge,
                                 color = if (appliedMode != NetworkMode.ORIGINAL) {
-                                    Color(0xFF9CC596)
+                                    Color(0xFF64E28A)
                                 } else {
                                     Color(0xFFF0F0F0)
                                 },
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = (-0.2).sp
+                                    letterSpacing = 0.sp
                                 )
                             )
                         }
@@ -208,6 +207,7 @@ fun StatusBarPreviewCard(
             ) {
                 Text(
                     text = badgeLabelSource,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

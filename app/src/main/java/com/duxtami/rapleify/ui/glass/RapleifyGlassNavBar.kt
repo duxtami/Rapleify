@@ -12,6 +12,8 @@ package com.duxtami.rapleify.ui.glass
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,7 +66,7 @@ data class GlassNavItem(
 )
 
 /**
- * Builds Rapleify's monochrome liquid glass configuration matched to the active surface theme.
+ * Builds the liquid glass configuration for the active surface theme.
  */
 @Composable
 fun rememberRapleifyGlassConfig(): GlassEffectConfig {
@@ -73,36 +76,36 @@ fun rememberRapleifyGlassConfig(): GlassEffectConfig {
             GlassEffectConfig(
                 globalEnabled = true,
                 vibrancy = 1.2f,
-                blurRadius = 3f,
+                blurRadius = 6f,
                 lensHeight = 0.42f,
                 lensAmount = 0.62f,
                 chromaticAberration = true,
                 depthEffect = true,
-                surfaceTintColor = Color(0xFF4A4A4E),
+                surfaceTintColor = Color(0xFF202024),
                 highlightColor = Color.White,
                 highlightOpacity = 0.55f,
                 style = GlassStyle.LIQUID,
-                puckColor = Color.White,
-                puckOpacity = 0.16f,
-                surfaceOpacity = 0.42f,
+                puckColor = Color(0xFF91C5FF),
+                puckOpacity = 0.13f,
+                surfaceOpacity = 0.76f,
                 navBarEnabled = true
             )
         } else {
             GlassEffectConfig(
                 globalEnabled = true,
                 vibrancy = 1.1f,
-                blurRadius = 3f,
+                blurRadius = 6f,
                 lensHeight = 0.38f,
                 lensAmount = 0.55f,
                 chromaticAberration = true,
                 depthEffect = true,
-                surfaceTintColor = Color(0xFFFAFAFA),
+                surfaceTintColor = Color.White,
                 highlightColor = Color.White,
                 highlightOpacity = 0.65f,
                 style = GlassStyle.LIQUID,
-                puckColor = Color(0xFF161616),
-                puckOpacity = 0.09f,
-                surfaceOpacity = 0.52f,
+                puckColor = Color(0xFF057AFF),
+                puckOpacity = 0.10f,
+                surfaceOpacity = 0.80f,
                 navBarEnabled = true
             )
         }
@@ -131,10 +134,10 @@ fun RapleifyGlassNavBar(
     val backgroundColor = if (useGlass) {
         Color.Transparent
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+        MaterialTheme.colorScheme.surfaceContainerLow
     }
 
-    val selectedContentColor = MaterialTheme.colorScheme.onSurface
+    val selectedContentColor = MaterialTheme.colorScheme.primary
     val unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val scrollConnection = rememberFloatingTabBarScrollConnection(
@@ -164,7 +167,7 @@ fun RapleifyGlassNavBar(
                 val tabWidth = if (items.isEmpty()) {
                     NavBarMaxTabWidth
                 } else {
-                    (maxWidth / items.size).coerceIn(NavBarMinTabWidth, NavBarMaxTabWidth)
+                    ((maxWidth - 10.dp) / items.size).coerceIn(NavBarMinTabWidth, NavBarMaxTabWidth)
                 }
 
                 FloatingTabBar(
@@ -174,7 +177,7 @@ fun RapleifyGlassNavBar(
                     tabBarContentModifier = tabBarContentModifier,
                     elevations = FloatingTabBarDefaults.elevations(
                         inlineElevation = 0.dp,
-                        expandedElevation = 0.dp
+                        expandedElevation = if (useGlass) 0.dp else 6.dp
                     ),
                     colors = FloatingTabBarDefaults.colors(
                         backgroundColor = backgroundColor,
@@ -212,6 +215,11 @@ fun RapleifyGlassNavBar(
                                 )
                             },
                             icon = {
+                                val scale = animateFloatAsState(
+                                    targetValue = if (isSelected) 1.08f else 1f,
+                                    animationSpec = spring(dampingRatio = 0.60f, stiffness = 380f),
+                                    label = "tabSymbolScale"
+                                )
                                 val itemColor by animateColorAsState(
                                     targetValue = if (isSelected) selectedContentColor else unselectedContentColor,
                                     animationSpec = tween(durationMillis = 220),
@@ -221,7 +229,10 @@ fun RapleifyGlassNavBar(
                                     symbol = if (isSelected) item.selectedIcon else item.unselectedIcon,
                                     contentDescription = item.label,
                                     tint = itemColor,
-                                    modifier = Modifier.size(22.dp)
+                                    modifier = Modifier.size(23.dp).graphicsLayer {
+                                        scaleX = scale.value
+                                        scaleY = scale.value
+                                    }
                                 )
                             },
                             onClick = { onItemSelected(index) }

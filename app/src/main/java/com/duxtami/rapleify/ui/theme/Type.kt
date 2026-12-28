@@ -7,7 +7,6 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.duxtami.rapleify.R
 
@@ -70,11 +69,7 @@ internal fun lastWaveTypography(): Typography = with(rapleifyTypography(Inter)) 
         headlineMedium = headlineMedium.rounded(720, 104f, 24f),
         headlineSmall = headlineSmall.rounded(700, 102f, 20f),
         titleLarge = titleLarge.rounded(700, 102f, 20f),
-        titleMedium = titleMedium.copy(letterSpacing = (-0.015).em),
-        titleSmall = titleSmall.copy(letterSpacing = (-0.01).em),
-        bodyLarge = bodyLarge.copy(letterSpacing = (-0.02).em),
-        bodyMedium = bodyMedium.copy(letterSpacing = (-0.01).em),
-        bodySmall = bodySmall.copy(letterSpacing = 0.sp),
+        titleMedium = titleMedium.copy(fontWeight = FontWeight.Medium),
         labelLarge = labelLarge.copy(fontFamily = controls, letterSpacing = 0.sp),
         labelMedium = labelMedium.copy(fontFamily = controls, letterSpacing = 0.sp),
         labelSmall = labelSmall.copy(fontFamily = controls, letterSpacing = 0.sp)
@@ -87,14 +82,14 @@ fun rapleifyTypography(family: FontFamily) = Typography(
         fontWeight = FontWeight.SemiBold,
         fontSize = 44.sp,
         lineHeight = 50.sp,
-        letterSpacing = (-0.5).sp
+        letterSpacing = 0.sp
     ),
     displayMedium = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.SemiBold,
         fontSize = 36.sp,
         lineHeight = 42.sp,
-        letterSpacing = (-0.3).sp
+        letterSpacing = 0.sp
     ),
     displaySmall = TextStyle(
         fontFamily = family,
@@ -105,23 +100,23 @@ fun rapleifyTypography(family: FontFamily) = Typography(
     headlineLarge = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.4).sp
+        fontSize = 34.sp,
+        lineHeight = 41.sp,
+        letterSpacing = 0.sp
     ),
     headlineMedium = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.2).sp
+        letterSpacing = 0.sp
     ),
     headlineSmall = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
-        letterSpacing = (-0.1).sp
+        letterSpacing = 0.sp
     ),
     titleLarge = TextStyle(
         fontFamily = family,
@@ -142,48 +137,48 @@ fun rapleifyTypography(family: FontFamily) = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
-        letterSpacing = 0.05.sp
+        letterSpacing = 0.sp
     ),
     bodyLarge = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 22.sp,
-        letterSpacing = 0.1.sp
+        letterSpacing = 0.sp
     ),
     bodyMedium = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.Normal,
         fontSize = 13.5.sp,
         lineHeight = 19.sp,
-        letterSpacing = 0.15.sp
+        letterSpacing = 0.sp
     ),
     bodySmall = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.2.sp
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
+        letterSpacing = 0.sp
     ),
     labelLarge = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 18.sp,
-        letterSpacing = 0.1.sp
+        letterSpacing = 0.sp
     ),
     labelMedium = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
-        letterSpacing = 0.3.sp
+        letterSpacing = 0.sp
     ),
     labelSmall = TextStyle(
         fontFamily = family,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 14.sp,
-        letterSpacing = 0.4.sp
+        letterSpacing = 0.sp
     )
 )

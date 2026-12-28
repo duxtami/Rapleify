@@ -1,31 +1,30 @@
 package com.duxtami.rapleify.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -35,23 +34,28 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.duxtami.rapleify.ui.glass.shapes.ContinuousRoundedRectangle
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
 
-/** Borderless segmented container corner geometry matching the Stepsy + grouped-card aesthetic. */
+private val GroupShape = ContinuousRoundedRectangle(size = 20.dp)
+
 fun groupItemShape(index: Int, count: Int): Shape {
-    val outer = 24.dp
-    val inner = 6.dp
-    return when {
-        count <= 1 -> RoundedCornerShape(outer)
-        index == 0 -> RoundedCornerShape(topStart = outer, topEnd = outer, bottomStart = inner, bottomEnd = inner)
-        index == count - 1 -> RoundedCornerShape(topStart = inner, topEnd = inner, bottomStart = outer, bottomEnd = outer)
-        else -> RoundedCornerShape(inner)
-    }
+    val top = if (index == 0) 20.dp else 0.dp
+    val bottom = if (index == count - 1) 20.dp else 0.dp
+    return ContinuousRoundedRectangle(top, top, bottom, bottom)
 }
 
-/** Stepsy-style tracked uppercase section header (no lines, clean neutral muted ink). */
+@Composable
+internal fun GroupedRows(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(GroupShape)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
+        verticalArrangement = Arrangement.spacedBy(0.5.dp),
+        content = content
+    )
+}
+
 @Composable
 fun SectionHeader(
     title: String,
@@ -61,30 +65,25 @@ fun SectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(start = 14.dp, end = 8.dp, top = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.4.sp
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            text = title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         trailing?.invoke()
     }
 }
 
-/** Borderless tonal surface card. Never draws outlines or dividers. */
 @Composable
 fun ExpressiveCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = GroupShape,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Surface(
@@ -93,7 +92,7 @@ fun ExpressiveCard(
         color = containerColor
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(16.dp),
             content = content
         )
     }
@@ -136,82 +135,40 @@ fun StatusPill(
     }
 }
 
-/**
- * Stepsy-style pill segmented switcher: soft dark/light capsule track, solid high-contrast
- * active pill, zero outlines, and zero vertical divider lines.
- */
-@Composable
-fun <T> StepsySegmentedPillRow(
-    options: List<T>,
-    selectedOption: T,
-    labelProvider: (T) -> String,
-    onSelect: (T) -> Unit,
-    enabled: Boolean = true,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    modifier: Modifier = Modifier
-) {
-    val haptics = LocalHapticFeedback.current
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = CircleShape,
-        color = trackColor
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .selectableGroup()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            options.forEach { option ->
-                val selected = option == selectedOption
-                val pillBg by animateColorAsState(
-                    targetValue = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        Color.Transparent
-                    },
-                    label = "segPillBg"
-                )
-                val pillInk by animateColorAsState(
-                    targetValue = when {
-                        selected -> MaterialTheme.colorScheme.onPrimary
-                        enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
-                    },
-                    label = "segPillInk"
-                )
+private fun tileColor(symbol: AppSymbol) = when (symbol) {
+    AppSymbol.BatteryChargingFull, AppSymbol.BatteryFull, AppSymbol.NetworkCell,
+    AppSymbol.SignalCellularAlt, AppSymbol.CellTower, AppSymbol.WifiTethering -> Color(0xFF25AE54)
+    AppSymbol.Alarm, AppSymbol.Schedule, AppSymbol.DataUsage -> Color(0xFFFF8A16)
+    AppSymbol.DoNotDisturbOn, AppSymbol.VpnKey, AppSymbol.Headset -> Color(0xFF8057D9)
+    AppSymbol.Lock, AppSymbol.ScreenRotation -> Color(0xFFE84156)
+    AppSymbol.Code, AppSymbol.Verified -> Color(0xFF737382)
+    else -> Color(0xFF0879F2)
+}
 
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(CircleShape)
-                        .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) {
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onSelect(option)
-                        },
-                    shape = CircleShape,
-                    color = pillBg
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = labelProvider(option),
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                fontSize = 13.sp
-                            ),
-                            color = pillInk,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
+@Composable
+private fun PreferenceRow(
+    title: String,
+    subtitle: String,
+    icon: AppSymbol,
+    modifier: Modifier,
+    trailing: @Composable () -> Unit
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(34.dp).background(tileColor(icon), ContinuousRoundedRectangle(size = 9.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            AppIcon(icon, null, Modifier.size(21.dp), Color.White)
         }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        trailing()
     }
 }
 
@@ -226,114 +183,32 @@ fun ExpressiveToggleRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    val bg by animateColorAsState(
-        targetValue = if (checked && enabled) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        label = "toggleBg"
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val colors = MaterialTheme.colorScheme
+    val background by animateColorAsState(
+        if (pressed) colors.surfaceContainerHigh else colors.surfaceContainerLow,
+        label = "switchRow"
     )
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable(enabled = enabled) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onCheckedChange(!checked)
-            },
-        shape = shape,
-        color = bg
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = if (checked && enabled) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AppIcon(
-                        symbol = icon,
-                        contentDescription = null,
-                        tint = if (checked && enabled) {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Switch(
-                checked = checked,
-                onCheckedChange = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onCheckedChange(it)
-                },
-                enabled = enabled,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                    checkedBorderColor = Color.Transparent,
-                    checkedIconColor = MaterialTheme.colorScheme.primary,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    uncheckedBorderColor = Color.Transparent,
-                    disabledCheckedThumbColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.5f),
-                    disabledCheckedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-                    disabledCheckedBorderColor = Color.Transparent,
-                    disabledUncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    disabledUncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
-                    disabledUncheckedBorderColor = Color.Transparent
-                ),
-                thumbContent = if (checked) {
-                    {
-                        AppIcon(
-                            symbol = AppSymbol.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize)
-                        )
-                    }
-                } else null
-            )
+    val commit: (Boolean) -> Unit = { next ->
+        if (enabled && next != checked) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onCheckedChange(next)
         }
+    }
+    PreferenceRow(
+        title, subtitle, icon,
+        modifier = Modifier.clip(shape).background(background).alpha(if (enabled) 1f else 0.58f)
+            .toggleable(
+                value = checked,
+                interactionSource = source,
+                indication = null,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = commit
+            )
+    ) {
+        LiquidSwitch(checked, enabled, source, commit)
     }
 }
 
@@ -343,85 +218,19 @@ fun ExpressiveActionRow(
     subtitle: String,
     icon: AppSymbol,
     shape: Shape,
-    iconContainerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    iconTint: Color = MaterialTheme.colorScheme.onSurface,
-    trailingBadge: String? = null,
     onClick: () -> Unit
 ) {
     val haptics = LocalHapticFeedback.current
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable {
+    val source = remember { MutableInteractionSource() }
+    PreferenceRow(
+        title, subtitle, icon,
+        modifier = Modifier.pressScale(source, 0.985f).clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(interactionSource = source, indication = LocalIndication.current, role = Role.Button) {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
-            },
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow
+            }
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = iconContainerColor,
-                modifier = Modifier.size(40.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AppIcon(
-                        symbol = icon,
-                        contentDescription = null,
-                        tint = iconTint,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (trailingBadge != null) {
-                Spacer(modifier = Modifier.width(8.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest
-                ) {
-                    Text(
-                        text = trailingBadge,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(4.dp))
-            AppIcon(
-                symbol = AppSymbol.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        AppIcon(AppSymbol.ChevronRight, null, Modifier.size(17.dp), MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

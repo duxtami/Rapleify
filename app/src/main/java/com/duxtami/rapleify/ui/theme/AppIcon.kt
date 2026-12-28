@@ -53,6 +53,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
@@ -112,6 +113,35 @@ enum class AppSymbol(
     Wifi(Icons.Rounded.Wifi, R.drawable.ic_cupertino_wifi),
     WifiCalling3(Icons.Rounded.WifiCalling3, R.drawable.ic_cupertino_wifi_call),
     WifiTethering(Icons.Rounded.WifiTethering, R.drawable.ic_cupertino_hotspot)
+}
+
+internal fun AppSymbol.forTab(style: IconStyle): AppSymbol = when (style) {
+    IconStyle.MATERIAL -> this
+    IconStyle.CUPERTINO -> when (this) {
+        AppSymbol.HomeOutline -> AppSymbol.Home
+        AppSymbol.TuneOutline -> AppSymbol.Tune
+        AppSymbol.SecurityOutline -> AppSymbol.Security
+        else -> this
+    }
+}
+
+@Composable
+internal fun TabSymbol(
+    symbol: AppSymbol,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current
+) {
+    val style = LocalIconStyle.current
+    val glyph = symbol.forTab(style)
+    val opticalModifier = if (style == IconStyle.CUPERTINO) {
+        when (glyph) {
+            AppSymbol.Home -> modifier.scale(1.04f)
+            AppSymbol.Tune -> modifier.scale(1.08f)
+            else -> modifier
+        }
+    } else modifier
+    AppIcon(glyph, contentDescription, opticalModifier, tint)
 }
 
 @Composable

@@ -44,7 +44,7 @@ import com.duxtami.rapleify.ui.glass.floatingtabbar.FloatingTabBarInlineBehavior
 import com.duxtami.rapleify.ui.glass.floatingtabbar.LocalTabBarBackdropFrozen
 import com.duxtami.rapleify.ui.glass.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.duxtami.rapleify.ui.glass.shapes.ContinuousRoundedRectangle
-import com.duxtami.rapleify.ui.theme.AppIcon
+import com.duxtami.rapleify.ui.theme.TabSymbol
 import com.duxtami.rapleify.ui.theme.AppSymbol
 
 private val NavBarShape = ContinuousRoundedRectangle(percent = 50)
@@ -217,7 +217,7 @@ fun RapleifyGlassNavBar(
                                     animationSpec = tween(durationMillis = 220),
                                     label = "glassTabIconColor_$index"
                                 )
-                                AppIcon(
+                                TabSymbol(
                                     symbol = if (isSelected) item.selectedIcon else item.unselectedIcon,
                                     contentDescription = item.label,
                                     tint = itemColor,

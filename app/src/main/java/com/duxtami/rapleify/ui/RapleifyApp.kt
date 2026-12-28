@@ -51,7 +51,7 @@ import com.duxtami.rapleify.ui.screens.CustomizeScreen
 import com.duxtami.rapleify.ui.screens.HomeScreen
 import com.duxtami.rapleify.ui.screens.SettingsScreen
 import com.duxtami.rapleify.ui.screens.ShizukuScreen
-import com.duxtami.rapleify.ui.theme.AppIcon
+import com.duxtami.rapleify.ui.theme.TabSymbol
 import com.duxtami.rapleify.ui.theme.AppSymbol
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 import com.duxtami.rapleify.viewmodel.RapleifyViewModel
@@ -293,7 +293,7 @@ fun RapleifyApp(
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
                                 icon = {
-                                    AppIcon(
+                                    TabSymbol(
                                         symbol = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                         contentDescription = tab.label
                                     )

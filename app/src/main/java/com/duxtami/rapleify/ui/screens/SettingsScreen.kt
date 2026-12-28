@@ -47,6 +47,7 @@ import com.duxtami.rapleify.ui.components.StepsySegmentedPillRow
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
+import com.duxtami.rapleify.ui.theme.TabSymbol
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
 private const val GITHUB_REPO_URL = "https://github.com/duxtami/Rapleify"
@@ -159,9 +160,9 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f)
                         )
-                        AppIcon(AppSymbol.Home, null, Modifier.size(22.dp))
-                        AppIcon(AppSymbol.TuneOutline, null, Modifier.size(22.dp))
-                        AppIcon(AppSymbol.SecurityOutline, null, Modifier.size(22.dp))
+                        TabSymbol(AppSymbol.Home, null, Modifier.size(22.dp))
+                        TabSymbol(AppSymbol.TuneOutline, null, Modifier.size(22.dp))
+                        TabSymbol(AppSymbol.SecurityOutline, null, Modifier.size(22.dp))
                     }
                     Spacer(Modifier.height(12.dp))
                     StepsySegmentedPillRow(

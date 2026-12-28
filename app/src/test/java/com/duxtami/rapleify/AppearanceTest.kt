@@ -7,6 +7,7 @@ import com.duxtami.rapleify.data.model.AppFont
 import com.duxtami.rapleify.data.model.IconStyle
 import com.duxtami.rapleify.data.model.RapleifyPreferences
 import com.duxtami.rapleify.ui.theme.AppSymbol
+import com.duxtami.rapleify.ui.theme.forTab
 import com.duxtami.rapleify.ui.theme.Inter
 import com.duxtami.rapleify.ui.theme.lastWaveTypography
 import com.duxtami.rapleify.ui.theme.rapleifyTypography
@@ -66,7 +67,21 @@ class AppearanceTest {
     }
 
     @Test
-    fun cupertinoNavigationHasSeparateFilledAndOutlineDrawables() {
+    fun onlyCupertinoTabsKeepFilledShapesWhenInactive() {
+        for ((outline, filled) in listOf(
+            AppSymbol.HomeOutline to AppSymbol.Home,
+            AppSymbol.TuneOutline to AppSymbol.Tune,
+            AppSymbol.SecurityOutline to AppSymbol.Security
+        )) {
+            assertEquals(filled, outline.forTab(IconStyle.CUPERTINO))
+            assertEquals(filled, filled.forTab(IconStyle.CUPERTINO))
+            assertEquals(outline, outline.forTab(IconStyle.MATERIAL))
+            assertEquals(filled, filled.forTab(IconStyle.MATERIAL))
+        }
+    }
+
+    @Test
+    fun cupertinoHasSeparateFilledAndOutlineDrawables() {
         assertEquals(R.drawable.ic_cupertino_home, AppSymbol.Home.cupertino)
         assertEquals(R.drawable.ic_cupertino_home_outline, AppSymbol.HomeOutline.cupertino)
         assertEquals(R.drawable.ic_cupertino_tune, AppSymbol.Tune.cupertino)

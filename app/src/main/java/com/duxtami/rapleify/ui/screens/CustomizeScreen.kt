@@ -1,6 +1,5 @@
 package com.duxtami.rapleify.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -719,7 +718,7 @@ private fun ModeOptionRow(
 
             if (mode.isSupportedViaShizuku) {
                 Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-                    AnimatedVisibility(
+                    androidx.compose.animation.AnimatedVisibility(
                         visible = selected,
                         enter = fadeIn(tween(100, 50)) + scaleIn(tween(200, 50), initialScale = 0.5f),
                         exit = fadeOut(tween(100)) + scaleOut(tween(180), targetScale = 0.6f)

@@ -240,7 +240,7 @@ fun SignalBarsGlyph(
         }
     ) {
         // Fit the 20.6 × 14.4 visible bounds of ic_cupertino_signal to the preview.
-        val gap = if (cupertino) size.width * (1.8f / 20.6f) else 2.dp.toPx()
+        val gap = if (cupertino) size.width * (2f / 20.6f) else 2.dp.toPx()
         val barWidth = (size.width - gap * (bars - 1)) / bars
         val radius = CornerRadius(if (cupertino) barWidth / 2f else 1.2.dp.toPx())
         for (i in 0 until bars) {

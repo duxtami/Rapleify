@@ -81,7 +81,7 @@ import com.duxtami.rapleify.ui.components.LiquidButton
 import com.duxtami.rapleify.ui.components.ScreenHeader
 import com.duxtami.rapleify.ui.components.ExpressiveToggleRow
 import com.duxtami.rapleify.ui.components.SectionHeader
-import com.duxtami.rapleify.ui.components.IosSegmentedControl
+import com.duxtami.rapleify.ui.components.SegmentedControl
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.components.pressScale
 import com.duxtami.rapleify.ui.components.shareLogText
@@ -143,7 +143,7 @@ fun CustomizeScreen(
                     SectionHeader(title = "Target SIM")
                     val simOptions = state.simSlots.map { it.subscriptionId } + ALL_SIMS_SENTINEL
                     val selectedKey = if (state.isAllSimsSelected) ALL_SIMS_SENTINEL else state.activeSubId
-                    IosSegmentedControl(
+                    SegmentedControl(
                         options = simOptions,
                         selectedOption = selectedKey,
                         labelProvider = { id ->
@@ -364,7 +364,7 @@ fun CustomizeScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    IosSegmentedControl(
+                    SegmentedControl(
                         options = FontWeightPreset.entries.toList(),
                         selectedOption = FontWeightPreset.fromAdjustment(sb.fontWeightAdjustment),
                         labelProvider = { it.label },

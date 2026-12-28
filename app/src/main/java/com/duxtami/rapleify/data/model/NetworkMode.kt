@@ -70,7 +70,7 @@ enum class NavBarStyle(val key: String, val label: String) {
     NORMAL("normal", "Normal");
 
     companion object {
-        fun fromKey(key: String?): NavBarStyle =
-            entries.firstOrNull { it.key == key } ?: LIQUID_GLASS
+        fun fromKey(key: String?, fallback: NavBarStyle = LIQUID_GLASS): NavBarStyle =
+            entries.firstOrNull { it.key == key } ?: fallback
     }
 }

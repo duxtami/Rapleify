@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
 
             RapleifyTheme(
                 themeMode = state.prefs.themeMode,
-                iconStyle = state.prefs.iconStyle,
+                appTheme = state.prefs.appTheme,
                 appFont = state.prefs.appFont,
                 customTypeface = state.customTypeface
             ) {

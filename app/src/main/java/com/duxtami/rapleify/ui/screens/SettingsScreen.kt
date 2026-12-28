@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.duxtami.rapleify.BuildConfig
 import com.duxtami.rapleify.data.model.AppFont
-import com.duxtami.rapleify.data.model.IconStyle
+import com.duxtami.rapleify.data.model.AppTheme
 import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.ThemeMode
 import com.duxtami.rapleify.ui.components.ExpressiveActionRow
@@ -44,11 +44,10 @@ import com.duxtami.rapleify.ui.components.LiquidButton
 import com.duxtami.rapleify.ui.components.ScreenHeader
 import com.duxtami.rapleify.ui.components.RapleifyBrandMark
 import com.duxtami.rapleify.ui.components.SectionHeader
-import com.duxtami.rapleify.ui.components.IosSegmentedControl
+import com.duxtami.rapleify.ui.components.SegmentedControl
 import com.duxtami.rapleify.ui.components.groupItemShape
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
-import com.duxtami.rapleify.ui.theme.TabSymbol
 import com.duxtami.rapleify.viewmodel.RapleifyUiState
 
 private const val GITHUB_REPO_URL = "https://github.com/duxtami/Rapleify"
@@ -59,7 +58,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onSetThemeMode: (ThemeMode) -> Unit,
     onSetNavBarStyle: (NavBarStyle) -> Unit,
-    onSetIconStyle: (IconStyle) -> Unit,
+    onSetAppTheme: (AppTheme) -> Unit,
     onSetAppFont: (AppFont) -> Unit,
     onImportFont: (Uri) -> Unit,
     onRemoveFont: () -> Unit,
@@ -84,22 +83,32 @@ fun SettingsScreen(
         item {
             GroupedRows {
                 ExpressiveCard(shape = groupItemShape(0, 4)) {
+                    Text(text = "App theme", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(12.dp))
+                    SegmentedControl(
+                        options = AppTheme.entries,
+                        selectedOption = state.prefs.appTheme,
+                        labelProvider = { it.label },
+                        onSelect = onSetAppTheme
+                    )
+                }
+                ExpressiveCard(shape = groupItemShape(1, 4)) {
                     Text(
-                        text = "Theme",
+                        text = "Color mode",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    IosSegmentedControl(
+                    SegmentedControl(
                         options = ThemeMode.entries.toList(),
                         selectedOption = state.prefs.themeMode,
                         labelProvider = { it.label },
                         onSelect = onSetThemeMode
                     )
                 }
-                ExpressiveCard(shape = groupItemShape(1, 4)) {
+                ExpressiveCard(shape = groupItemShape(2, 4)) {
                     Text(
                         text = "Navigation tabs",
                         style = MaterialTheme.typography.titleMedium,
@@ -107,41 +116,12 @@ fun SettingsScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Switch between floating liquid glass and standard tabs",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                     Spacer(modifier = Modifier.height(12.dp))
-                    IosSegmentedControl(
+                    SegmentedControl(
                         options = NavBarStyle.entries.toList(),
                         selectedOption = state.prefs.navBarStyle,
                         labelProvider = { it.label },
                         onSelect = onSetNavBarStyle
-                    )
-                }
-                ExpressiveCard(shape = groupItemShape(2, 4)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = "App icons",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TabSymbol(AppSymbol.Home, null, Modifier.size(22.dp))
-                        TabSymbol(AppSymbol.TuneOutline, null, Modifier.size(22.dp))
-                        TabSymbol(AppSymbol.SecurityOutline, null, Modifier.size(22.dp))
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    IosSegmentedControl(
-                        options = IconStyle.entries,
-                        selectedOption = state.prefs.iconStyle,
-                        labelProvider = { it.label },
-                        onSelect = onSetIconStyle
                     )
                 }
                 ExpressiveCard(shape = groupItemShape(3, 4)) {
@@ -270,14 +250,8 @@ private fun AppFontControls(
     onRemove: () -> Unit
 ) {
     Text(text = "App font", style = MaterialTheme.typography.titleMedium)
-    Spacer(Modifier.height(4.dp))
-    Text(
-        text = "Fonts and icons apply only inside Rapleify.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
     Spacer(Modifier.height(12.dp))
-    IosSegmentedControl(
+    SegmentedControl(
         options = AppFont.entries.filter { it != AppFont.CUSTOM || hasCustomFont },
         selectedOption = selected,
         labelProvider = { if (it == AppFont.GOOGLE_SANS) "Google" else it.label },

@@ -2,12 +2,15 @@ package com.duxtami.rapleify.ui.theme
 
 import android.app.Activity
 import android.graphics.Typeface
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -16,12 +19,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.duxtami.rapleify.data.model.AppFont
-import com.duxtami.rapleify.data.model.IconStyle
+import com.duxtami.rapleify.data.model.AppTheme
 import com.duxtami.rapleify.data.model.ThemeMode
 
 @Immutable
@@ -59,6 +63,7 @@ private val DarkSemantic = SemanticColors(
 )
 
 val LocalSemanticColors = staticCompositionLocalOf { DarkSemantic }
+internal val LocalAppTheme = staticCompositionLocalOf { AppTheme.IOS }
 
 private val LightColors = lightColorScheme(
     primary = InkPrimaryLight,
@@ -124,6 +129,8 @@ private val ExpressiveShapes = Shapes(
     extraLarge = RoundedCornerShape(32.dp)
 )
 
+private val MaterialShapes = Shapes()
+
 private fun ColorScheme.toAmoled(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,
@@ -131,16 +138,14 @@ private fun ColorScheme.toAmoled(): ColorScheme = copy(
     surfaceContainerLow = Color(0xFF0C0C0C),
     surfaceContainer = Color(0xFF121212),
     surfaceContainerHigh = Color(0xFF191919),
-    surfaceContainerHighest = Color(0xFF232323),
-    outline = TransparentOutline,
-    outlineVariant = TransparentOutline
+    surfaceContainerHighest = Color(0xFF232323)
 )
 
 @Composable
 fun RapleifyTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    iconStyle: IconStyle = IconStyle.Default,
-    appFont: AppFont = AppFont.Default,
+    appTheme: AppTheme = AppTheme.IOS,
+    appFont: AppFont = appTheme.defaultFont,
     customTypeface: Typeface? = null,
     content: @Composable () -> Unit
 ) {
@@ -152,8 +157,18 @@ fun RapleifyTheme(
     }
     val amoled = themeMode == ThemeMode.AMOLED
 
-    val baseScheme = if (darkTheme) DarkColors else LightColors
-    val colorScheme = if (darkTheme && amoled) baseScheme.toAmoled() else baseScheme
+    val context = LocalContext.current
+    val colorScheme = remember(context, appTheme, darkTheme, amoled) {
+        val base = when {
+            appTheme == AppTheme.IOS -> if (darkTheme) DarkColors else LightColors
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
+            darkTheme -> darkColorScheme()
+            else -> lightColorScheme()
+        }
+        if (amoled) base.toAmoled() else base
+    }
     val semantics = if (darkTheme) DarkSemantic else LightSemantic
 
     val view = LocalView.current
@@ -178,12 +193,12 @@ fun RapleifyTheme(
 
     CompositionLocalProvider(
         LocalSemanticColors provides semantics,
-        LocalIconStyle provides iconStyle
+        LocalAppTheme provides appTheme
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
-            shapes = ExpressiveShapes,
+            shapes = if (appTheme == AppTheme.IOS) ExpressiveShapes else MaterialShapes,
             content = content
         )
     }

@@ -39,7 +39,7 @@ import com.duxtami.rapleify.ui.components.LiquidButton
 import com.duxtami.rapleify.ui.components.ScreenHeader
 import com.duxtami.rapleify.ui.components.StatusBarPreviewCard
 import com.duxtami.rapleify.ui.components.StatusPill
-import com.duxtami.rapleify.ui.components.IosSegmentedControl
+import com.duxtami.rapleify.ui.components.SegmentedControl
 import com.duxtami.rapleify.ui.components.shareLogText
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
@@ -289,7 +289,7 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                IosSegmentedControl(
+                SegmentedControl(
                     options = supportedModes,
                     selectedOption = appliedMode,
                     labelProvider = { it.shortLabel },

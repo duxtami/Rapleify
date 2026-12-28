@@ -4,8 +4,10 @@ import androidx.compose.ui.text.font.FontWeight
 import com.duxtami.rapleify.data.CustomFontStore
 import com.duxtami.rapleify.data.FontTooLargeException
 import com.duxtami.rapleify.data.model.AppFont
-import com.duxtami.rapleify.data.model.IconStyle
+import com.duxtami.rapleify.data.model.AppTheme
+import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.RapleifyPreferences
+import com.duxtami.rapleify.ui.components.liquidAmount
 import com.duxtami.rapleify.ui.theme.AppSymbol
 import com.duxtami.rapleify.ui.theme.forTab
 import com.duxtami.rapleify.ui.theme.Inter
@@ -26,22 +28,71 @@ class AppearanceTest {
 
     @Test
     fun savedStylesRoundTripAndMissingKeysUseIosStyles() {
-        for (style in IconStyle.entries) assertEquals(style, IconStyle.fromKey(style.key))
+        for (theme in AppTheme.entries) assertEquals(theme, AppTheme.fromKey(theme.key))
         for (font in AppFont.entries) assertEquals(font, AppFont.fromKey(font.key))
         val defaults = RapleifyPreferences()
-        assertEquals(IconStyle.CUPERTINO, defaults.iconStyle)
-        assertEquals("cupertino", IconStyle.CUPERTINO.key)
+        assertEquals(AppTheme.IOS, defaults.appTheme)
+        assertEquals(NavBarStyle.LIQUID_GLASS, defaults.navBarStyle)
         assertEquals(AppFont.IOS, defaults.appFont)
-        assertEquals(IconStyle.MATERIAL, IconStyle.fromKey("material"))
         assertEquals(AppFont.INTER, AppFont.fromKey("inter"))
         assertEquals(AppFont.GOOGLE_SANS, AppFont.fromKey("google_sans"))
         for (key in listOf(null, "unknown")) {
-            assertEquals(defaults.iconStyle, IconStyle.fromKey(key))
+            assertEquals(defaults.appTheme, AppTheme.fromKey(key))
             assertEquals(defaults.appFont, AppFont.fromKey(key))
         }
         assertEquals(defaults.appFont, AppFont.CUSTOM.availableOrDefault(false))
         assertEquals(AppFont.CUSTOM, AppFont.CUSTOM.availableOrDefault(true))
         assertEquals(AppFont.INTER, AppFont.INTER.availableOrDefault(false))
+    }
+
+    @Test
+    fun legacyIconsSelectThemeOnlyUntilTheUserSavesOne() {
+        assertEquals(AppTheme.IOS, AppTheme.fromKey(null, "cupertino"))
+        assertEquals(AppTheme.MATERIAL_YOU, AppTheme.fromKey(null, "material"))
+        assertEquals(AppTheme.IOS, AppTheme.fromKey("ios", "material"))
+        assertEquals(AppTheme.MATERIAL_YOU, AppTheme.fromKey("material_you", "cupertino"))
+        assertEquals(AppTheme.IOS, AppTheme.fromKey(null, "unknown"))
+    }
+
+    @Test
+    fun missingOrUnknownOverridesFollowTheSelectedTheme() {
+        for (theme in AppTheme.entries) {
+            for (key in listOf(null, "unknown")) {
+                assertEquals(theme.defaultFont, AppFont.fromKey(key, theme.defaultFont))
+                assertEquals(theme.defaultNavBar, NavBarStyle.fromKey(key, theme.defaultNavBar))
+            }
+            assertEquals(AppFont.INTER, AppFont.fromKey("inter", theme.defaultFont))
+            assertEquals(NavBarStyle.LIQUID_GLASS, NavBarStyle.fromKey("liquid_glass", theme.defaultNavBar))
+        }
+    }
+
+    @Test
+    fun materialDefaultsRespectFontAndTabOverrides() {
+        val defaults = RapleifyPreferences(appTheme = AppTheme.MATERIAL_YOU)
+        assertEquals(AppFont.GOOGLE_SANS, defaults.appFont)
+        assertEquals(NavBarStyle.NORMAL, defaults.navBarStyle)
+        val fallback = defaults.appTheme.defaultFont
+        assertEquals(AppFont.GOOGLE_SANS, AppFont.CUSTOM.availableOrDefault(false, fallback))
+        assertEquals(AppFont.CUSTOM, AppFont.CUSTOM.availableOrDefault(true, fallback))
+        val custom = RapleifyPreferences(
+            appTheme = AppTheme.MATERIAL_YOU,
+            appFont = AppFont.INTER,
+            navBarStyle = NavBarStyle.LIQUID_GLASS
+        )
+        assertEquals(AppFont.INTER, custom.appFont)
+        assertEquals(NavBarStyle.LIQUID_GLASS, custom.navBarStyle)
+    }
+
+    @Test
+    fun glassPeaksMidTapAndStaysVisibleWhileHeldAtEitherEnd() {
+        for (endpoint in listOf(0f, 1f)) {
+            assertEquals(0f, liquidAmount(endpoint, 0f), 0f)
+            assertEquals(1f, liquidAmount(endpoint, 1f), 0f)
+        }
+        assertEquals(1f, liquidAmount(0.5f, 0f), 0f)
+        assertEquals(liquidAmount(0.25f, 0f), liquidAmount(0.75f, 0f), 0f)
+        assertEquals(0f, liquidAmount(1.04f, -0.05f), 0f)
+        assertEquals(1f, liquidAmount(0.1f, 1.1f), 0f)
     }
 
     @Test
@@ -73,10 +124,10 @@ class AppearanceTest {
             AppSymbol.TuneOutline to AppSymbol.Tune,
             AppSymbol.SecurityOutline to AppSymbol.Security
         )) {
-            assertEquals(filled, outline.forTab(IconStyle.CUPERTINO))
-            assertEquals(filled, filled.forTab(IconStyle.CUPERTINO))
-            assertEquals(outline, outline.forTab(IconStyle.MATERIAL))
-            assertEquals(filled, filled.forTab(IconStyle.MATERIAL))
+            assertEquals(filled, outline.forTab(AppTheme.IOS))
+            assertEquals(filled, filled.forTab(AppTheme.IOS))
+            assertEquals(outline, outline.forTab(AppTheme.MATERIAL_YOU))
+            assertEquals(filled, filled.forTab(AppTheme.MATERIAL_YOU))
         }
     }
 

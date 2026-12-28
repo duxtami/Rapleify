@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -38,20 +37,20 @@ import com.duxtami.rapleify.ui.glass.shapes.ContinuousRoundedRectangle
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
 
-private val GroupShape = ContinuousRoundedRectangle(size = 20.dp)
+private val GroupShape = ContinuousRoundedRectangle(size = 22.dp)
 
 fun groupItemShape(index: Int, count: Int): Shape {
-    val top = if (index == 0) 20.dp else 0.dp
-    val bottom = if (index == count - 1) 20.dp else 0.dp
+    if (count == 1) return GroupShape
+    val top = if (index == 0) 22.dp else 8.dp
+    val bottom = if (index == count - 1) 22.dp else 8.dp
     return ContinuousRoundedRectangle(top, top, bottom, bottom)
 }
 
 @Composable
 internal fun GroupedRows(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().clip(GroupShape)
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
-        verticalArrangement = Arrangement.spacedBy(0.5.dp),
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(5.dp),
         content = content
     )
 }
@@ -135,35 +134,26 @@ fun StatusPill(
     }
 }
 
-private fun tileColor(symbol: AppSymbol) = when (symbol) {
-    AppSymbol.BatteryChargingFull, AppSymbol.BatteryFull, AppSymbol.NetworkCell,
-    AppSymbol.SignalCellularAlt, AppSymbol.CellTower, AppSymbol.WifiTethering -> Color(0xFF25AE54)
-    AppSymbol.Alarm, AppSymbol.Schedule, AppSymbol.DataUsage -> Color(0xFFFF8A16)
-    AppSymbol.DoNotDisturbOn, AppSymbol.VpnKey, AppSymbol.Headset -> Color(0xFF8057D9)
-    AppSymbol.Lock, AppSymbol.ScreenRotation -> Color(0xFFE84156)
-    AppSymbol.Code, AppSymbol.Verified -> Color(0xFF737382)
-    else -> Color(0xFF0879F2)
-}
-
 @Composable
 private fun PreferenceRow(
     title: String,
     subtitle: String,
     icon: AppSymbol,
     modifier: Modifier,
+    active: Boolean = true,
     trailing: @Composable () -> Unit
 ) {
+    val colors = MaterialTheme.colorScheme
+    val tint by animateColorAsState(
+        if (active) colors.primary else colors.onSurfaceVariant,
+        label = "preferenceIcon"
+    )
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(34.dp).background(tileColor(icon), ContinuousRoundedRectangle(size = 9.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            AppIcon(icon, null, Modifier.size(21.dp), Color.White)
-        }
+        AppIcon(icon, null, Modifier.size(24.dp), tint)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -198,6 +188,7 @@ fun ExpressiveToggleRow(
     }
     PreferenceRow(
         title, subtitle, icon,
+        active = checked,
         modifier = Modifier.clip(shape).background(background).alpha(if (enabled) 1f else 0.58f)
             .toggleable(
                 value = checked,
@@ -208,7 +199,7 @@ fun ExpressiveToggleRow(
                 onValueChange = commit
             )
     ) {
-        LiquidSwitch(checked, enabled, source, commit)
+        AppSwitch(checked, enabled, source, commit)
     }
 }
 

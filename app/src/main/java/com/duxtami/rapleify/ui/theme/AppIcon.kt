@@ -51,16 +51,13 @@ import androidx.compose.material.icons.rounded.WifiTethering
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import com.duxtami.rapleify.R
-import com.duxtami.rapleify.data.model.IconStyle
-
-internal val LocalIconStyle = staticCompositionLocalOf { IconStyle.Default }
+import com.duxtami.rapleify.data.model.AppTheme
 
 // Resolve the style when composing each icon so remembered tabs and status rows always agree.
 enum class AppSymbol(
@@ -115,9 +112,9 @@ enum class AppSymbol(
     WifiTethering(Icons.Rounded.WifiTethering, R.drawable.ic_cupertino_hotspot)
 }
 
-internal fun AppSymbol.forTab(style: IconStyle): AppSymbol = when (style) {
-    IconStyle.MATERIAL -> this
-    IconStyle.CUPERTINO -> when (this) {
+internal fun AppSymbol.forTab(theme: AppTheme): AppSymbol = when (theme) {
+    AppTheme.MATERIAL_YOU -> this
+    AppTheme.IOS -> when (this) {
         AppSymbol.HomeOutline -> AppSymbol.Home
         AppSymbol.TuneOutline -> AppSymbol.Tune
         AppSymbol.SecurityOutline -> AppSymbol.Security
@@ -132,9 +129,9 @@ internal fun TabSymbol(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current
 ) {
-    val style = LocalIconStyle.current
-    val glyph = symbol.forTab(style)
-    val opticalModifier = if (style == IconStyle.CUPERTINO) {
+    val theme = LocalAppTheme.current
+    val glyph = symbol.forTab(theme)
+    val opticalModifier = if (theme == AppTheme.IOS) {
         when (glyph) {
             AppSymbol.Home -> modifier.scale(1.04f)
             AppSymbol.Tune -> modifier.scale(1.08f)
@@ -151,8 +148,8 @@ fun AppIcon(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current
 ) {
-    when (LocalIconStyle.current) {
-        IconStyle.MATERIAL -> Icon(symbol.material, contentDescription, modifier, tint)
-        IconStyle.CUPERTINO -> Icon(painterResource(symbol.cupertino), contentDescription, modifier, tint)
+    when (LocalAppTheme.current) {
+        AppTheme.MATERIAL_YOU -> Icon(symbol.material, contentDescription, modifier, tint)
+        AppTheme.IOS -> Icon(painterResource(symbol.cupertino), contentDescription, modifier, tint)
     }
 }

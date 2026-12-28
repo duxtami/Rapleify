@@ -13,10 +13,10 @@ import com.duxtami.rapleify.carrier.LiveTelephonyMonitor
 import com.duxtami.rapleify.data.CustomFontStore
 import com.duxtami.rapleify.data.FontTooLargeException
 import com.duxtami.rapleify.data.model.AppFont
+import com.duxtami.rapleify.data.model.AppTheme
 import com.duxtami.rapleify.data.model.ApplyResult
 import com.duxtami.rapleify.data.model.DeviceCompatibility
 import com.duxtami.rapleify.data.model.DiagnosticReport
-import com.duxtami.rapleify.data.model.IconStyle
 import com.duxtami.rapleify.data.model.LiveNetworkStatus
 import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.NetworkMode
@@ -150,7 +150,9 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
             shizukuState = base.shizuku,
             liveNetwork = base.network,
             simSlots = base.sims,
-            prefs = base.prefs.copy(appFont = base.prefs.appFont.availableOrDefault(typeface != null)),
+            prefs = base.prefs.copy(
+                appFont = base.prefs.appFont.availableOrDefault(typeface != null, base.prefs.appTheme.defaultFont)
+            ),
             customTypeface = typeface,
             fontBusy = loadingFont,
             compatibility = compatibility,
@@ -244,15 +246,13 @@ class RapleifyViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { prefsRepo.saveNavBarStyle(style) }
     }
 
-    fun setIconStyle(style: IconStyle) {
-        viewModelScope.launch { prefsRepo.saveIconStyle(style) }
+    fun setAppTheme(theme: AppTheme) {
+        viewModelScope.launch { prefsRepo.saveAppTheme(theme) }
     }
 
     fun setAppFont(font: AppFont) {
-        if (fontBusy.value) return
-        viewModelScope.launch {
-            prefsRepo.saveAppFont(font.availableOrDefault(customTypeface.value != null))
-        }
+        if (fontBusy.value || (font == AppFont.CUSTOM && customTypeface.value == null)) return
+        viewModelScope.launch { prefsRepo.saveAppFont(font) }
     }
 
     fun importFont(uri: Uri) {

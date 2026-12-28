@@ -10,7 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.duxtami.rapleify.data.model.AppFont
-import com.duxtami.rapleify.data.model.IconStyle
+import com.duxtami.rapleify.data.model.AppTheme
 import com.duxtami.rapleify.data.model.NavBarStyle
 import com.duxtami.rapleify.data.model.NetworkMode
 import com.duxtami.rapleify.data.model.RapleifyPreferences
@@ -30,7 +30,8 @@ class PreferencesRepository(private val context: Context) {
         val SELECTED_SUB_ID = intPreferencesKey("selected_sub_id")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
-        val ICON_STYLE = stringPreferencesKey("icon_style")
+        val APP_THEME = stringPreferencesKey("app_theme")
+        val LEGACY_ICON_STYLE = stringPreferencesKey("icon_style")
         val APP_FONT = stringPreferencesKey("app_font")
         val LAST_APPLIED_BOOT_ID = stringPreferencesKey("last_applied_boot_id")
         val LAST_APPLIED_MODE = stringPreferencesKey("last_applied_mode")
@@ -41,6 +42,7 @@ class PreferencesRepository(private val context: Context) {
     }
 
     val preferencesFlow: Flow<RapleifyPreferences> = context.rapleifyDataStore.data.map { prefs ->
+        val appTheme = AppTheme.fromKey(prefs[Keys.APP_THEME], prefs[Keys.LEGACY_ICON_STYLE])
         RapleifyPreferences(
             desiredMode = NetworkMode.fromKey(prefs[Keys.DESIRED_MODE]),
             hideLtePlus = prefs[Keys.HIDE_LTE_PLUS] ?: false,
@@ -48,9 +50,9 @@ class PreferencesRepository(private val context: Context) {
             customCarrierName = prefs[Keys.CUSTOM_CARRIER_NAME] ?: "",
             selectedSubId = prefs[Keys.SELECTED_SUB_ID] ?: -1,
             themeMode = ThemeMode.fromKey(prefs[Keys.THEME_MODE]),
-            navBarStyle = NavBarStyle.fromKey(prefs[Keys.NAV_BAR_STYLE]),
-            iconStyle = IconStyle.fromKey(prefs[Keys.ICON_STYLE]),
-            appFont = AppFont.fromKey(prefs[Keys.APP_FONT]),
+            appTheme = appTheme,
+            navBarStyle = NavBarStyle.fromKey(prefs[Keys.NAV_BAR_STYLE], appTheme.defaultNavBar),
+            appFont = AppFont.fromKey(prefs[Keys.APP_FONT], appTheme.defaultFont),
             lastAppliedBootId = prefs[Keys.LAST_APPLIED_BOOT_ID] ?: "",
             lastAppliedModeKey = prefs[Keys.LAST_APPLIED_MODE] ?: NetworkMode.ORIGINAL.key,
             lastAppliedSubId = prefs[Keys.LAST_APPLIED_SUB_ID] ?: -1,
@@ -72,8 +74,11 @@ class PreferencesRepository(private val context: Context) {
         context.rapleifyDataStore.edit { it[Keys.NAV_BAR_STYLE] = style.key }
     }
 
-    suspend fun saveIconStyle(style: IconStyle) {
-        context.rapleifyDataStore.edit { it[Keys.ICON_STYLE] = style.key }
+    suspend fun saveAppTheme(theme: AppTheme) {
+        context.rapleifyDataStore.edit { prefs ->
+            prefs[Keys.APP_THEME] = theme.key
+            prefs.remove(Keys.LEGACY_ICON_STYLE)
+        }
     }
 
     suspend fun saveAppFont(font: AppFont) {

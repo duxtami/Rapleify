@@ -220,7 +220,7 @@ fun RapleifyApp(
                     onBack = { navController.popBackStack() },
                     onSetThemeMode = viewModel::setThemeMode,
                     onSetNavBarStyle = viewModel::setNavBarStyle,
-                    onSetIconStyle = viewModel::setIconStyle,
+                    onSetAppTheme = viewModel::setAppTheme,
                     onSetAppFont = viewModel::setAppFont,
                     onImportFont = viewModel::importFont,
                     onRemoveFont = viewModel::removeFont,

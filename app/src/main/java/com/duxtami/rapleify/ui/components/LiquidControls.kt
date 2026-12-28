@@ -1,6 +1,7 @@
 package com.duxtami.rapleify.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -20,10 +21,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,17 +38,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,8 +65,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.duxtami.rapleify.data.model.AppTheme
+import com.duxtami.rapleify.ui.glass.backdrop.backdrops.rememberCanvasBackdrop
+import com.duxtami.rapleify.ui.glass.backdrop.drawPlainBackdrop
+import com.duxtami.rapleify.ui.glass.backdrop.effects.blur
+import com.duxtami.rapleify.ui.glass.backdrop.effects.lens
+import com.duxtami.rapleify.ui.glass.isGlassAllowed
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
+import com.duxtami.rapleify.ui.theme.LocalAppTheme
 import kotlin.math.roundToInt
 
 private val GlassRim = BorderStroke(
@@ -83,6 +103,14 @@ internal fun LiquidButton(
     tonal: Boolean = false,
     content: @Composable RowScope.() -> Unit
 ) {
+    if (LocalAppTheme.current == AppTheme.MATERIAL_YOU) {
+        if (tonal) {
+            FilledTonalButton(onClick, modifier, enabled, content = content)
+        } else {
+            Button(onClick, modifier, enabled, content = content)
+        }
+        return
+    }
     val source = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -118,24 +146,30 @@ internal fun LiquidButton(
 
 @Composable
 internal fun ScreenHeader(title: String, onAction: () -> Unit, back: Boolean = false) {
+    val material = LocalAppTheme.current == AppTheme.MATERIAL_YOU
     val source = remember { MutableInteractionSource() }
+    val icon: @Composable () -> Unit = {
+        AppIcon(
+            symbol = if (back) AppSymbol.ArrowBack else AppSymbol.Settings,
+            contentDescription = if (back) "Back" else "Settings",
+            modifier = Modifier.size(24.dp),
+            tint = if (material) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+        )
+    }
     val action: @Composable () -> Unit = {
-        Surface(
-            onClick = onAction,
-            interactionSource = source,
-            modifier = Modifier.size(48.dp).pressScale(source, 0.88f),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            shape = CircleShape,
-            border = GlassRim,
-            shadowElevation = 2.dp
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                AppIcon(
-                    symbol = if (back) AppSymbol.ArrowBack else AppSymbol.Settings,
-                    contentDescription = if (back) "Back" else "Settings",
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+        if (material) {
+            IconButton(onClick = onAction, content = icon)
+        } else {
+            Surface(
+                onClick = onAction,
+                interactionSource = source,
+                modifier = Modifier.size(48.dp).pressScale(source, 0.88f),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shape = CircleShape,
+                border = GlassRim,
+                shadowElevation = 2.dp
+            ) {
+                Box(contentAlignment = Alignment.Center) { icon() }
             }
         }
     }
@@ -143,7 +177,7 @@ internal fun ScreenHeader(title: String, onAction: () -> Unit, back: Boolean = f
         if (back) action()
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineLarge,
+            style = if (material) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).padding(start = if (back) 12.dp else 4.dp, end = 8.dp),
             maxLines = 2,
@@ -154,7 +188,7 @@ internal fun ScreenHeader(title: String, onAction: () -> Unit, back: Boolean = f
 }
 
 @Composable
-internal fun <T> IosSegmentedControl(
+internal fun <T> SegmentedControl(
     options: List<T>,
     selectedOption: T,
     labelProvider: (T) -> String,
@@ -163,6 +197,7 @@ internal fun <T> IosSegmentedControl(
     modifier: Modifier = Modifier
 ) {
     if (options.isEmpty()) return
+    val material = LocalAppTheme.current == AppTheme.MATERIAL_YOU
     val haptics = LocalHapticFeedback.current
     val colors = MaterialTheme.colorScheme
     val selectedIndex = options.indexOf(selectedOption)
@@ -171,7 +206,11 @@ internal fun <T> IosSegmentedControl(
         spring(dampingRatio = 0.82f, stiffness = 520f),
         label = "segmentPosition"
     )
-    val indicator = if (colors.surface.luminance() < 0.5f) Color(0xFF56565C) else Color.White
+    val indicator = when {
+        material -> colors.primary
+        colors.surface.luminance() < 0.5f -> colors.surfaceContainerHighest
+        else -> Color.White
+    }
     Box(
         modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.62f)
             .background(colors.surfaceContainerHigh, CircleShape).padding(3.dp)
@@ -186,9 +225,9 @@ internal fun <T> IosSegmentedControl(
                             thumb.placeRelative((position.value * width).roundToInt(), 0)
                         }
                     }
-                    .shadow(3.dp, CircleShape)
+                    .then(if (material) Modifier else Modifier.shadow(3.dp, CircleShape))
                     .background(indicator, CircleShape)
-                    .border(GlassRim, CircleShape)
+                    .then(if (material) Modifier else Modifier.border(GlassRim, CircleShape))
             )
         }
         Row(Modifier.fillMaxWidth().selectableGroup()) {
@@ -218,7 +257,11 @@ internal fun <T> IosSegmentedControl(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         fontSize = 13.sp,
-                        color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                        color = when {
+                            !selected -> colors.onSurfaceVariant
+                            material -> colors.onPrimary
+                            else -> colors.onSurface
+                        },
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -229,67 +272,126 @@ internal fun <T> IosSegmentedControl(
     }
 }
 
+private val TrackWidth = 64.dp
+private val TrackHeight = 28.dp
+private val ThumbWidth = 40.dp
+private val ThumbInset = 2.dp
+private val ThumbTravel = TrackWidth - ThumbWidth - ThumbInset * 2
+
+internal fun liquidAmount(position: Float, contact: Float): Float =
+    maxOf(contact, 4f * position * (1f - position)).coerceIn(0f, 1f)
+
+private fun DrawScope.drawSwitchTrack(position: Float, off: Color, on: Color, left: Float = 0f) {
+    val height = TrackHeight.toPx()
+    val width = TrackWidth.toPx()
+    val radius = CornerRadius(height / 2f)
+    val top = center.y - height / 2f
+    drawRoundRect(off, Offset(left, top), Size(width, height), radius)
+    val progress = position.coerceIn(0f, 1f)
+    val fill = height + (width - height) * progress
+    val start = if (layoutDirection == LayoutDirection.Rtl) width - fill else 0f
+    drawRoundRect(on, Offset(left + start, top), Size(fill, height), radius, alpha = (progress * 2f).coerceAtMost(1f))
+}
+
 @Composable
-internal fun LiquidSwitch(
+internal fun AppSwitch(
     checked: Boolean,
     enabled: Boolean,
     source: MutableInteractionSource,
     onCheckedChange: (Boolean) -> Unit
 ) {
-    val pressed by source.collectIsPressedAsState()
-    val focused by source.collectIsFocusedAsState()
     val direction = LocalLayoutDirection.current
     val onCommit by rememberUpdatedState(onCheckedChange)
     var drag by remember(checked, enabled, direction) { mutableStateOf<Float?>(null) }
     val rest = if (checked) 1f else 0f
-    val progress by animateFloatAsState(
+    val gesture = Modifier.pointerInput(checked, enabled, direction) {
+        if (!enabled) return@pointerInput
+        val range = ThumbTravel.toPx() * if (direction == LayoutDirection.Rtl) -1f else 1f
+        detectHorizontalDragGestures(
+            onDragStart = { drag = rest },
+            onDragCancel = { drag = null },
+            onDragEnd = {
+                val target = (drag ?: rest) >= 0.5f
+                drag = null
+                if (target != checked) onCommit(target)
+            }
+        ) { change, delta ->
+            change.consume()
+            drag = ((drag ?: rest) + delta / range).coerceIn(0f, 1f)
+        }
+    }
+    if (LocalAppTheme.current == AppTheme.MATERIAL_YOU) {
+        Switch(
+            checked = (drag ?: rest) >= 0.5f,
+            onCheckedChange = null,
+            enabled = enabled,
+            interactionSource = source,
+            modifier = Modifier.heightIn(min = 48.dp).then(gesture)
+        )
+        return
+    }
+
+    val pressed by source.collectIsPressedAsState()
+    val focused by source.collectIsFocusedAsState()
+    val position by animateFloatAsState(
         targetValue = drag ?: rest,
-        animationSpec = spring(dampingRatio = 1f, stiffness = 1000f),
+        animationSpec = if (drag != null) snap() else spring(dampingRatio = 0.74f, stiffness = 390f),
         label = "switchPosition"
     )
-    val stretch = pressed || drag != null
-    val scaleX = animateFloatAsState(if (stretch) 1.13f else 1f, spring(0.6f, 250f), label = "thumbWidth")
-    val scaleY = animateFloatAsState(if (stretch) 1.19f else 1f, spring(0.7f, 250f), label = "thumbHeight")
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val track = lerp(
-        if (dark) Color(0xFF515156) else Color(0xFFD1D1D6),
-        if (dark) Color(0xFF30D158) else Color(0xFF34C759),
-        progress
+    val contact by animateFloatAsState(
+        if (pressed || drag != null) 1f else 0f,
+        spring(dampingRatio = 0.74f, stiffness = 450f),
+        label = "switchContact"
     )
-    val travel = 20.dp
+    val liquid by remember { derivedStateOf { liquidAmount(position, contact) } }
+    val moving by remember { derivedStateOf { liquid > 0.01f } }
+    val colors = MaterialTheme.colorScheme
+    val off = colors.onSurface.copy(alpha = 0.2f)
+    val on = if (colors.surface.luminance() < 0.5f) Color(0xFF30D158) else Color(0xFF34C759)
+    val refraction = if (moving && isGlassAllowed() && LocalView.current.isHardwareAccelerated) {
+        val track = rememberCanvasBackdrop {
+            val progress = if (direction == LayoutDirection.Rtl) 1f - position else position
+            val left = ThumbInset.toPx() + ThumbTravel.toPx() * progress
+            drawSwitchTrack(position, off, on, -left)
+        }
+        Modifier.drawPlainBackdrop(
+            backdrop = track,
+            shape = { CircleShape },
+            effects = {
+                blur(0.75.dp.toPx())
+                lens(6.dp.toPx(), 8.dp.toPx(), depthEffect = true)
+            }
+        )
+    } else Modifier
     Box(
-        modifier = Modifier.size(64.dp, 48.dp)
-            .pointerInput(checked, enabled, direction) {
-                if (!enabled) return@pointerInput
-                val range = travel.toPx() * if (direction == LayoutDirection.Rtl) -1f else 1f
-                detectHorizontalDragGestures(
-                    onDragStart = { drag = rest },
-                    onDragCancel = { drag = null },
-                    onDragEnd = {
-                        val target = (drag ?: rest) >= 0.5f
-                        drag = null
-                        if (target != checked) onCommit(target)
-                    }
-                ) { change, delta ->
-                    change.consume()
-                    drag = ((drag ?: rest) + delta / range).coerceIn(0f, 1f)
-                }
-            },
+        modifier = Modifier.size(TrackWidth, 48.dp).then(gesture),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
-            Modifier.size(64.dp, 28.dp).background(track, CircleShape)
-                .then(if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
+            Modifier.size(TrackWidth, TrackHeight).drawBehind { drawSwitchTrack(position, off, on) }
+                .then(if (focused) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier)
         )
         Box(
-            Modifier.offset { IntOffset((2.dp.toPx() + travel.toPx() * progress).roundToInt(), 0) }
-                .size(40.dp, 24.dp)
+            Modifier.offset { IntOffset((ThumbInset.toPx() + ThumbTravel.toPx() * position).roundToInt(), 0) }
+                .size(ThumbWidth, TrackHeight - ThumbInset * 2)
                 .graphicsLayer {
-                    this.scaleX = scaleX.value
-                    this.scaleY = scaleY.value
+                    scaleX = 1f + 0.18f * liquid
+                    scaleY = 1f + 0.32f * liquid
+                    shape = CircleShape
+                    shadowElevation = (2f + 3f * liquid).dp.toPx()
                 }
-                .shadow(3.dp, CircleShape)
-                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF5F6FA))), CircleShape)
+                .clip(CircleShape)
+                .then(refraction)
+                .drawWithCache {
+                    val frost = Brush.verticalGradient(listOf(Color.White, Color(0xFFF5F6FA)))
+                    val reflection = Brush.linearGradient(
+                        listOf(Color.White.copy(alpha = 0.72f), Color.Transparent, Color.White.copy(alpha = 0.42f))
+                    )
+                    onDrawBehind {
+                        drawRect(frost, alpha = 1f - 0.84f * liquid)
+                        drawRect(reflection, alpha = liquid)
+                    }
+                }
                 .border(GlassRim, CircleShape)
         )
     }

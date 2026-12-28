@@ -36,12 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.duxtami.rapleify.data.model.IconStyle
+import com.duxtami.rapleify.data.model.AppTheme
 import com.duxtami.rapleify.data.model.LiveNetworkStatus
 import com.duxtami.rapleify.data.model.NetworkMode
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
-import com.duxtami.rapleify.ui.theme.LocalIconStyle
+import com.duxtami.rapleify.ui.theme.LocalAppTheme
 import com.duxtami.rapleify.ui.theme.LocalSemanticColors
 import java.util.Date
 
@@ -228,7 +228,7 @@ fun SignalBarsGlyph(
     inactiveColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val cupertino = LocalIconStyle.current == IconStyle.CUPERTINO
+    val cupertino = LocalAppTheme.current == AppTheme.IOS
     val bars = 4
     val activeBars = level?.coerceIn(0, bars) ?: 3
     Canvas(

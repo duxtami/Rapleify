@@ -1,12 +1,19 @@
 package com.duxtami.rapleify.data.model
 
-enum class IconStyle(val key: String, val label: String) {
-    MATERIAL("material", "Material"),
-    CUPERTINO("cupertino", "Cupertino");
+enum class AppTheme(
+    val key: String,
+    val label: String,
+    val defaultFont: AppFont,
+    val defaultNavBar: NavBarStyle
+) {
+    IOS("ios", "iOS", AppFont.IOS, NavBarStyle.LIQUID_GLASS),
+    MATERIAL_YOU("material_you", "Material You", AppFont.GOOGLE_SANS, NavBarStyle.NORMAL);
 
     companion object {
-        val Default = CUPERTINO
-        fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: Default
+        fun fromKey(key: String?, legacyIconStyle: String? = null): AppTheme {
+            if (key == null && legacyIconStyle == "material") return MATERIAL_YOU
+            return entries.firstOrNull { it.key == key } ?: IOS
+        }
     }
 }
 
@@ -18,9 +25,10 @@ enum class AppFont(val key: String, val label: String) {
 
     companion object {
         val Default = IOS
-        fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: Default
+        fun fromKey(key: String?, fallback: AppFont = Default) =
+            entries.firstOrNull { it.key == key } ?: fallback
     }
 
-    fun availableOrDefault(hasCustomFont: Boolean) =
-        if (this == CUSTOM && !hasCustomFont) Default else this
+    fun availableOrDefault(hasCustomFont: Boolean, fallback: AppFont = Default) =
+        if (this == CUSTOM && !hasCustomFont) fallback else this
 }

@@ -110,5 +110,5 @@ Licensed under the [GNU General Public License v3.0 or later](LICENSE) (`GPL-3.0
 ## Appearance credits
 
 - [Inter Variable](https://github.com/google/fonts/tree/main/ofl/inter) by the Inter Project Authors. [SIL Open Font License 1.1](app/src/main/assets/licenses/Inter-OFL.txt).
-- [Rounded Google Sans Flex](https://github.com/Clash-Projects/LastWave-iOS/tree/4d3b080936127d71a393d94d8a0634ea7513d1a4/LastWave/Resources/Fonts) by the Google Sans Flex Authors, from LastWave iOS. [SIL Open Font License 1.1](app/src/main/assets/licenses/GoogleSansFlex-OFL.txt).
+- [Rounded Google Sans Flex](https://github.com/googlefonts/googlesans-flex) by the Google Sans Flex Authors. [SIL Open Font License 1.1](app/src/main/assets/licenses/GoogleSansFlex-OFL.txt).
 - The Cupertino Wi-Fi calling icon includes a handset adapted from [Ionicons](https://github.com/ionic-team/ionicons/tree/89cba595a74a36596b7e3a461474bb517a9685a1/src/svg) by Ionic. [MIT license](app/src/main/assets/licenses/Ionicons-MIT.txt).

@@ -1,7 +1,6 @@
 package com.duxtami.rapleify.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -29,7 +27,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,16 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -55,22 +45,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.duxtami.rapleify.data.model.AppTheme
-import com.duxtami.rapleify.ui.glass.backdrop.backdrops.rememberCanvasBackdrop
-import com.duxtami.rapleify.ui.glass.backdrop.drawPlainBackdrop
-import com.duxtami.rapleify.ui.glass.backdrop.effects.blur
-import com.duxtami.rapleify.ui.glass.backdrop.effects.lens
-import com.duxtami.rapleify.ui.glass.isGlassAllowed
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
 import com.duxtami.rapleify.ui.theme.LocalAppTheme
@@ -272,27 +255,6 @@ internal fun <T> SegmentedControl(
     }
 }
 
-private val TrackWidth = 64.dp
-private val TrackHeight = 28.dp
-private val ThumbWidth = 40.dp
-private val ThumbInset = 2.dp
-private val ThumbTravel = TrackWidth - ThumbWidth - ThumbInset * 2
-
-internal fun liquidAmount(position: Float, contact: Float): Float =
-    maxOf(contact, 4f * position * (1f - position)).coerceIn(0f, 1f)
-
-private fun DrawScope.drawSwitchTrack(position: Float, off: Color, on: Color, left: Float = 0f) {
-    val height = TrackHeight.toPx()
-    val width = TrackWidth.toPx()
-    val radius = CornerRadius(height / 2f)
-    val top = center.y - height / 2f
-    drawRoundRect(off, Offset(left, top), Size(width, height), radius)
-    val progress = position.coerceIn(0f, 1f)
-    val fill = height + (width - height) * progress
-    val start = if (layoutDirection == LayoutDirection.Rtl) width - fill else 0f
-    drawRoundRect(on, Offset(left + start, top), Size(fill, height), radius, alpha = (progress * 2f).coerceAtMost(1f))
-}
-
 @Composable
 internal fun AppSwitch(
     checked: Boolean,
@@ -300,13 +262,17 @@ internal fun AppSwitch(
     source: MutableInteractionSource,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    if (LocalAppTheme.current == AppTheme.IOS) {
+        IosSwitch(checked, enabled, source, onCheckedChange)
+        return
+    }
     val direction = LocalLayoutDirection.current
     val onCommit by rememberUpdatedState(onCheckedChange)
     var drag by remember(checked, enabled, direction) { mutableStateOf<Float?>(null) }
     val rest = if (checked) 1f else 0f
     val gesture = Modifier.pointerInput(checked, enabled, direction) {
         if (!enabled) return@pointerInput
-        val range = ThumbTravel.toPx() * if (direction == LayoutDirection.Rtl) -1f else 1f
+        val range = 20.dp.toPx() * if (direction == LayoutDirection.Rtl) -1f else 1f
         detectHorizontalDragGestures(
             onDragStart = { drag = rest },
             onDragCancel = { drag = null },
@@ -320,79 +286,11 @@ internal fun AppSwitch(
             drag = ((drag ?: rest) + delta / range).coerceIn(0f, 1f)
         }
     }
-    if (LocalAppTheme.current == AppTheme.MATERIAL_YOU) {
-        Switch(
-            checked = (drag ?: rest) >= 0.5f,
-            onCheckedChange = null,
-            enabled = enabled,
-            interactionSource = source,
-            modifier = Modifier.heightIn(min = 48.dp).then(gesture)
-        )
-        return
-    }
-
-    val pressed by source.collectIsPressedAsState()
-    val focused by source.collectIsFocusedAsState()
-    val position by animateFloatAsState(
-        targetValue = drag ?: rest,
-        animationSpec = if (drag != null) snap() else spring(dampingRatio = 0.74f, stiffness = 390f),
-        label = "switchPosition"
+    Switch(
+        checked = (drag ?: rest) >= 0.5f,
+        onCheckedChange = null,
+        enabled = enabled,
+        interactionSource = source,
+        modifier = Modifier.heightIn(min = 48.dp).then(gesture)
     )
-    val contact by animateFloatAsState(
-        if (pressed || drag != null) 1f else 0f,
-        spring(dampingRatio = 0.74f, stiffness = 450f),
-        label = "switchContact"
-    )
-    val liquid by remember { derivedStateOf { liquidAmount(position, contact) } }
-    val moving by remember { derivedStateOf { liquid > 0.01f } }
-    val colors = MaterialTheme.colorScheme
-    val off = colors.onSurface.copy(alpha = 0.2f)
-    val on = if (colors.surface.luminance() < 0.5f) Color(0xFF30D158) else Color(0xFF34C759)
-    val refraction = if (moving && isGlassAllowed() && LocalView.current.isHardwareAccelerated) {
-        val track = rememberCanvasBackdrop {
-            val progress = if (direction == LayoutDirection.Rtl) 1f - position else position
-            val left = ThumbInset.toPx() + ThumbTravel.toPx() * progress
-            drawSwitchTrack(position, off, on, -left)
-        }
-        Modifier.drawPlainBackdrop(
-            backdrop = track,
-            shape = { CircleShape },
-            effects = {
-                blur(0.75.dp.toPx())
-                lens(6.dp.toPx(), 8.dp.toPx(), depthEffect = true)
-            }
-        )
-    } else Modifier
-    Box(
-        modifier = Modifier.size(TrackWidth, 48.dp).then(gesture),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Box(
-            Modifier.size(TrackWidth, TrackHeight).drawBehind { drawSwitchTrack(position, off, on) }
-                .then(if (focused) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier)
-        )
-        Box(
-            Modifier.offset { IntOffset((ThumbInset.toPx() + ThumbTravel.toPx() * position).roundToInt(), 0) }
-                .size(ThumbWidth, TrackHeight - ThumbInset * 2)
-                .graphicsLayer {
-                    scaleX = 1f + 0.18f * liquid
-                    scaleY = 1f + 0.32f * liquid
-                    shape = CircleShape
-                    shadowElevation = (2f + 3f * liquid).dp.toPx()
-                }
-                .clip(CircleShape)
-                .then(refraction)
-                .drawWithCache {
-                    val frost = Brush.verticalGradient(listOf(Color.White, Color(0xFFF5F6FA)))
-                    val reflection = Brush.linearGradient(
-                        listOf(Color.White.copy(alpha = 0.72f), Color.Transparent, Color.White.copy(alpha = 0.42f))
-                    )
-                    onDrawBehind {
-                        drawRect(frost, alpha = 1f - 0.84f * liquid)
-                        drawRect(reflection, alpha = liquid)
-                    }
-                }
-                .border(GlassRim, CircleShape)
-        )
-    }
 }

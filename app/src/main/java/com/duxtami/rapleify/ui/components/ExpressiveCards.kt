@@ -33,9 +33,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.duxtami.rapleify.data.model.AppTheme
 import com.duxtami.rapleify.ui.glass.shapes.ContinuousRoundedRectangle
 import com.duxtami.rapleify.ui.theme.AppIcon
 import com.duxtami.rapleify.ui.theme.AppSymbol
+import com.duxtami.rapleify.ui.theme.LocalAppTheme
 
 private val GroupShape = ContinuousRoundedRectangle(size = 22.dp)
 
@@ -172,6 +174,8 @@ fun ExpressiveToggleRow(
     shape: Shape,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val intent = if (LocalAppTheme.current == AppTheme.IOS) rememberSwitchIntent(checked, enabled) else null
+    val shown = intent?.value(checked) ?: checked
     val haptics = LocalHapticFeedback.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -181,25 +185,26 @@ fun ExpressiveToggleRow(
         label = "switchRow"
     )
     val commit: (Boolean) -> Unit = { next ->
-        if (enabled && next != checked) {
+        if (enabled && next != (intent?.value(checked) ?: checked)) {
+            intent?.request = SwitchIntent.Request(next, checked)
             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onCheckedChange(next)
         }
     }
     PreferenceRow(
         title, subtitle, icon,
-        active = checked,
+        active = shown,
         modifier = Modifier.clip(shape).background(background).alpha(if (enabled) 1f else 0.58f)
             .toggleable(
-                value = checked,
+                value = shown,
                 interactionSource = source,
                 indication = null,
                 enabled = enabled,
                 role = Role.Switch,
-                onValueChange = commit
+                onValueChange = { commit(!(intent?.value(checked) ?: checked)) }
             )
     ) {
-        AppSwitch(checked, enabled, source, commit)
+        AppSwitch(shown, enabled, source, commit)
     }
 }
 
